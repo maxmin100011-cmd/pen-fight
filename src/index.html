@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pen Fight</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Fixed 1280x720 game stage (auto-scales cleanly if viewport differs) -->
+    <div id="stage">
+      <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+      <!-- Top Gameplay HUD -->
+      <header id="hud" class="hidden">
+        <div class="player-card p1">
+          <div class="player-badge p1-dot"></div>
+          <div class="player-info">
+            <span id="p1-name" class="player-name">Player 1</span>
+            <div id="p1-pips" class="score-pips"></div>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div id="round-label" class="round-label">ROUND 1 • FIRST TO 3</div>
+          <div id="turn-banner" class="turn-banner p1-turn">PLAYER 1'S TURN</div>
+          <div id="event-meter" class="event-meter hidden"></div>
+        </div>
+
+        <div class="hud-right">
+          <div class="player-card p2">
+            <div class="player-info right">
+              <span id="p2-name" class="player-name">CPU (Medium)</span>
+              <div id="p2-pips" class="score-pips right"></div>
+            </div>
+            <div class="player-badge p2-dot"></div>
+          </div>
+
+          <div class="hud-actions">
+            <button id="btn-hud-sfx" class="icon-btn" title="Toggle Sound Effects (M)">
+              <span class="btn-tag">SFX</span>
+              <span class="state-dot on"></span>
+            </button>
+            <button id="btn-hud-bgm" class="icon-btn" title="Toggle Music (N)">
+              <span class="btn-tag">BGM</span>
+              <span class="state-dot on"></span>
+            </button>
+            <button id="btn-hud-restart" class="icon-btn" title="Quick Restart (R)">↻</button>
+            <button id="btn-hud-pause" class="icon-btn" title="Pause (Esc)">❚❚</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Spin & Power Readout Bar (bottom-left during human turn) -->
+      <div id="aim-hud" class="hidden">
+        <div class="aim-pill">
+          <span class="aim-label">SPIN</span>
+          <span id="spin-value" class="aim-val">0</span>
+          <span class="aim-hint">(Q / E or Scroll)</span>
+        </div>
+        <div class="aim-pill">
+          <span class="aim-label">POWER</span>
+          <div class="power-track">
+            <div id="power-fill" class="power-fill"></div>
+          </div>
+          <span id="power-value" class="aim-val">0%</span>
+        </div>
+      </div>
+
+      <!-- Hell Mode Power Mode Toggles (bottom-right during player turn) -->
+      <div id="power-mode-hud" class="hidden">
+        <span class="power-mode-title">POWER MODE</span>
+        <button id="btn-pwr-heavy" class="pwr-toggle" title="Toggle Heavy Pen (Key 1)">
+          <span class="pwr-key">1</span> HEAVY
+        </button>
+        <button id="btn-pwr-boost" class="pwr-toggle" title="Toggle Boost Blast (Key 2)">
+          <span class="pwr-key">2</span> BOOST
+        </button>
+      </div>
+
+      <!-- Titan Boss 5-Power Bar (bottom-right during human turn) -->
+      <div id="titan-powers-hud" class="hidden">
+        <span class="power-mode-title titan" id="titan-charges-label">6 LEFT</span>
+        <button class="pwr-toggle titan-pwr" data-tpower="heavy" title="3.0x Mass Crush (Key 1)">
+          <span class="pwr-key">1</span> HEAVY
+        </button>
+        <button class="pwr-toggle titan-pwr" data-tpower="long" title="1.75x Long Sweep (Key 2)">
+          <span class="pwr-key">2</span> LONG
+        </button>
+        <button class="pwr-toggle titan-pwr" data-tpower="boost" title="+45% Blast Hit (Key 3)">
+          <span class="pwr-key">3</span> BOOST
+        </button>
+        <button class="pwr-toggle titan-pwr" data-tpower="breaker" title="Shatter 1 Boss Armor on Hit (Key 4)">
+          <span class="pwr-key">4</span> BREAKER
+        </button>
+        <button class="pwr-toggle titan-pwr" data-tpower="shield" title="Stasis Ring-Out Shield (Key 5)">
+          <span class="pwr-key">5</span> SHIELD
+        </button>
+      </div>
+
+      <!-- Bottom Control Bar -->
+      <div id="control-bar" class="hidden">
+        Drag back from your pen (or Arrows + hold Space) • Q/E or Scroll for Spin • Right-Click to cancel • R Restart • F11 Fullscreen
+      </div>
+
+      <!-- First-Match 2-Second Dismissible Control Hint -->
+      <div id="first-hint" class="hidden" role="button" tabindex="0">
+        <strong>How to Flick:</strong> Pull back from your pen to aim &amp; power up, or use <strong>Arrows + Space</strong>. Use <strong>Q/E</strong> or <strong>Scroll</strong> to add spin!
+        <span class="hint-dismiss">Click to dismiss</span>
+      </div>
+
+      <!-- Main Menu Overlay -->
+      <section id="menu-overlay" class="overlay">
+        <div class="menu-topbar">
+          <button id="btn-howto" class="pill-btn">? How to Play</button>
+          <div class="topbar-toggles">
+            <button id="btn-menu-sfx" class="pill-btn">SFX: ON</button>
+            <button id="btn-menu-bgm" class="pill-btn">Music: ON</button>
+            <button id="btn-menu-fs" class="pill-btn" title="Shortcut: F11">Fullscreen (F11)</button>
+          </div>
+        </div>
+
+        <div class="menu-card" id="menu-card">
+          <div class="menu-header-bar">
+            <div class="logo-wrap">
+              <h1 class="game-title">PEN FIGHT</h1>
+              <p class="game-subtitle">Flick. Spin. Knock 'em off the desk.</p>
+            </div>
+
+            <!-- Section Tabs: Classic vs Events -->
+            <div class="section-tabs" id="section-selector">
+              <button class="tab-btn active" data-section="classic">
+                <span class="tab-icon">🪵</span> CLASSIC
+              </button>
+              <button class="tab-btn events-tab" data-section="events">
+                <span class="tab-icon">✨</span> EVENTS <span class="tab-count">5</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- CLASSIC PANEL -->
+          <div id="classic-panel">
+            <div class="menu-grid">
+              <div class="menu-section">
+                <div class="section-label">Game Mode</div>
+                <div class="segmented-row" id="classic-mode-selector">
+                  <button class="seg-btn active" data-mode="cpu">VS CPU</button>
+                  <button class="seg-btn" data-mode="p2">2 Players</button>
+                </div>
+              </div>
+
+              <div class="menu-section" id="classic-diff-section">
+                <div class="section-label">CPU Difficulty</div>
+                <div class="segmented-row" id="classic-diff-selector">
+                  <button class="seg-btn" data-diff="easy">Easy</button>
+                  <button class="seg-btn active" data-diff="medium">Medium</button>
+                  <button class="seg-btn" data-diff="hard">Hard</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="menu-section">
+              <div class="section-label">Match Length (First To)</div>
+              <div class="segmented-row" id="classic-rounds-selector">
+                <button class="seg-btn" data-rounds="1">1 Win</button>
+                <button class="seg-btn active" data-rounds="3">3 Wins</button>
+                <button class="seg-btn" data-rounds="5">5 Wins</button>
+              </div>
+            </div>
+
+            <div class="menu-meta">
+              <span class="meta-chip">Classic Oak Desk • Pure Fair Physics • Safe Opening</span>
+            </div>
+
+            <button id="btn-start" class="primary-btn">START MATCH</button>
+          </div>
+
+          <!-- PREMIUM TWO-PANE EVENTS BROWSER -->
+          <div id="events-panel" class="hidden">
+            <div class="events-split">
+              <!-- LEFT: Properly Stacked Event List -->
+              <div class="events-stack-pane">
+                <div class="pane-heading">SELECT EVENT</div>
+                <div class="event-stack" id="event-selector">
+                  <button class="event-row theme-frozen active" data-event="frozen">
+                    <span class="ev-row-icon">❄️</span>
+                    <span class="ev-row-text">
+                      <span class="ev-row-title">Interstellar Ice</span>
+                      <span class="ev-row-sub">Frozen Glide • Cosmic Orbs</span>
+                    </span>
+                    <span class="event-badge ice">1v1 / 2P</span>
+                  </button>
+
+                  <button class="event-row theme-hell" data-event="hell">
+                    <span class="ev-row-icon">🔥</span>
+                    <span class="ev-row-text">
+                      <span class="ev-row-title">Hell Mode Gauntlet</span>
+                      <span class="ev-row-sub">5 CPUs • Heavy &amp; Boost</span>
+                    </span>
+                    <span class="event-badge fire">1 VS 5</span>
+                  </button>
+
+                  <button class="event-row theme-blackhole" data-event="blackhole">
+                    <span class="ev-row-icon">🕳️</span>
+                    <span class="ev-row-text">
+                      <span class="ev-row-title">Black Hole Singularity</span>
+                      <span class="ev-row-sub">Orbital Pull • Wormhole Web</span>
+                    </span>
+                    <span class="event-badge void">NEW</span>
+                  </button>
+
+                  <button class="event-row theme-lava" data-event="lava">
+                    <span class="ev-row-icon">🌋</span>
+                    <span class="ev-row-text">
+                      <span class="ev-row-title">Shrinking Lava Desk</span>
+                      <span class="ev-row-sub">Melting Borders • Sudden Death</span>
+                    </span>
+                    <span class="event-badge magma">NEW</span>
+                  </button>
+
+                  <button class="event-row theme-titan" data-event="titan">
+                    <span class="ev-row-icon">🛡️</span>
+                    <span class="ev-row-text">
+                      <span class="ev-row-title">Titan Boss Fight</span>
+                      <span class="ev-row-sub">1P–3P Co-Op • 5 Powers vs Boss</span>
+                    </span>
+                    <span class="event-badge titan">BOSS</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- RIGHT: Selected Event Spotlight & Setup -->
+              <div class="event-detail-pane">
+                <div class="event-spotlight theme-frozen" id="ev-spotlight">
+                  <div class="spotlight-top">
+                    <div class="spotlight-title-group">
+                      <span class="spotlight-emblem" id="ev-spot-emblem">❄️</span>
+                      <div>
+                        <h2 class="spotlight-title" id="ev-spot-title">Interstellar Ice</h2>
+                        <p class="spotlight-sub" id="ev-spot-sub">Slick cosmic ice arena with built-in power orbs.</p>
+                      </div>
+                    </div>
+                    <span class="event-badge ice" id="ev-spot-badge">COSMIC ICE</span>
+                  </div>
+
+                  <div class="spotlight-highlights" id="ev-spot-highlights">
+                    <span class="hl-chip">Low-Friction Ice Glide</span>
+                    <span class="hl-chip">Cryo Freeze &amp; Meteor Orbs</span>
+                    <span class="hl-chip">Gravity Nova &amp; Stasis Shield</span>
+                  </div>
+                </div>
+
+                <div class="event-setup-card">
+                  <div class="setup-row" id="ev-mode-wrap">
+                    <div class="section-label" id="ev-mode-label">Mode</div>
+                    <div class="segmented-row" id="ev-mode-selector">
+                      <button class="seg-btn active" data-mode="cpu">VS CPU</button>
+                      <button class="seg-btn" data-mode="p2">2 Players</button>
+                      <button class="seg-btn hidden" data-mode="p3" id="btn-ev-mode-p3">3P Co-Op</button>
+                    </div>
+                  </div>
+
+                  <div class="setup-row" id="ev-diff-wrap">
+                    <div class="section-label" id="ev-diff-label">CPU Difficulty</div>
+                    <div class="segmented-row" id="ev-diff-selector">
+                      <button class="seg-btn" data-diff="easy">Easy</button>
+                      <button class="seg-btn active" data-diff="medium">Medium</button>
+                      <button class="seg-btn" data-diff="hard">Hard</button>
+                    </div>
+                  </div>
+
+                  <div class="setup-row" id="ev-rounds-wrap">
+                    <div class="section-label">Match Length (First To)</div>
+                    <div class="segmented-row" id="ev-rounds-selector">
+                      <button class="seg-btn" data-rounds="1">1 Win</button>
+                      <button class="seg-btn active" data-rounds="3">3 Wins</button>
+                      <button class="seg-btn" data-rounds="5">5 Wins</button>
+                    </div>
+                  </div>
+                </div>
+
+                <button id="btn-start-event" class="primary-btn">LAUNCH INTERSTELLAR ICE</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- How to Play Modal -->
+      <section id="howto-overlay" class="overlay modal hidden">
+        <div class="modal-card">
+          <h2>How to Play</h2>
+          <ul class="howto-list">
+            <li><strong>Classic Mode:</strong> Pure Oak desk, fair physics, and Safe Opening (1st flick each bounces off edges).</li>
+            <li><strong>Interstellar Ice:</strong> Frozen cosmos glide with Cryo, Meteor, Nova &amp; Shield orbs.</li>
+            <li><strong>Hell Mode (1v5):</strong> Bigger arena! Toggle <strong>[1] HEAVY</strong> &amp; <strong>[2] BOOST</strong> (or both) and grab <em>Skip</em>, <em>Mag Tip/Tail</em>, <em>Giant</em>, <em>Freeze</em> &amp; <em>Shield</em> orbs.</li>
+            <li><strong>Black Hole &amp; Wormholes:</strong> Curve shots around the center singularity, warp through linked <em>Wormhole Portals</em>, or flip gravity with <em>White Hole</em>!</li>
+            <li><strong>Shrinking Lava &amp; Titan Boss:</strong> Survive melting magma borders in <em>Shrinking Lava</em>, or team up (Solo / 2P Co-Op) to shatter the <strong>Titan's 3 Armor Plates</strong>!</li>
+            <li><strong>Controls:</strong> Mouse drag (or <strong>Arrows + Space</strong>) • <strong>Q/E</strong> or <strong>Scroll</strong> for Spin • <strong>R</strong> Restart • <strong>F11</strong> Fullscreen.</li>
+          </ul>
+          <button id="btn-close-howto" class="primary-btn small">Got It!</button>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="pause-overlay" class="overlay modal hidden">
+        <div class="modal-card compact">
+          <h2>Game Paused</h2>
+          <div class="pause-toggles">
+            <button id="btn-pause-sfx" class="pill-btn">SFX: ON</button>
+            <button id="btn-pause-bgm" class="pill-btn">Music: ON</button>
+          </div>
+          <div class="modal-actions vertical">
+            <button id="btn-resume" class="primary-btn">Resume (Esc)</button>
+            <button id="btn-pause-restart" class="secondary-btn">Restart Match (R)</button>
+            <button id="btn-pause-menu" class="secondary-btn">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section id="gameover-overlay" class="overlay modal hidden">
+        <div class="modal-card" id="gameover-card">
+          <div id="winner-badge" class="winner-badge">MATCH WINNER</div>
+          <h2 id="winner-title">Player 1 Wins!</h2>
+          <div id="final-score" class="final-score">3 – 1</div>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-label" id="stat-1-label">Strongest Hit</span>
+              <span id="stat-hit" class="stat-val">0%</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label" id="stat-2-label">Total Turns</span>
+              <span id="stat-turns" class="stat-val">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label" id="stat-3-label">Replays</span>
+              <span id="stat-replays" class="stat-val">0</span>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button id="btn-rematch" class="primary-btn">Rematch (R)</button>
+            <button id="btn-over-menu" class="secondary-btn">Main Menu</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Clean modular scripts (works seamlessly via file:// AND Electron) -->
+  <script defer src="physics.js"></script>
+  <script defer src="cpu.js"></script>
+  <script defer src="audio.js"></script>
+  <script defer src="particles.js"></script>
+  <script defer src="renderer.js"></script>
+  <script defer src="main.js"></script>
+</body>
+</html>
