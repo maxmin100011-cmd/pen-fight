@@ -1,0 +1,215 @@
+/**
+ * cpu.js
+ * CPU Opponent AI with Easy / Medium / Hard difficulty levels.
+ * Simulates candidate shots using the real physics engine to pick knockouts & safe plays.
+ */
+(function (global) {
+  "use strict";
+
+  const PenFight = (global.PenFight = global.PenFight || {});
+
+  function distanceToNearestEdge(x, y, desk) {
+    return Math.min(
+      x - desk.left,
+      desk.right - x,
+      y - desk.top,
+      desk.bottom - y
+    );
+  }
+
+  function simulateShot(cpuPen, playerPen, angle, power, spinLevel, options) {
+    const Physics = PenFight.Physics;
+    const simCpu = Physics.clonePen(cpuPen);
+    const simPlayer = Physics.clonePen(playerPen);
+    const pair = [simPlayer, simCpu];
+    const allowRingOut = !options || options.allowRingOut !== false;
+    const frictionProfile = options && options.frictionProfile;
+    const desk = (options && options.desk) || Physics.DESK;
+    const orbs = (options && options.orbs) || [];
+
+    Physics.applyFlick(simCpu, angle, power, spinLevel);
+
+    let hitOpponent = false;
+    let maxImpact = 0;
+    let pickedOrb = false;
+    const dt = 1 / 40;
+
+    for (let step = 0; step < 64; step++) {
+      const res = Physics.stepWorld(pair, dt, { allowRingOut, frictionProfile, desk });
+      if (res.collisions.length > 0) {
+        hitOpponent = true;
+        for (const c of res.collisions) {
+          if (c.impactSpeed > maxImpact) maxImpact = c.impactSpeed;
+        }
+      }
+      if (!pickedOrb && orbs.length > 0) {
+        for (let k = 0; k < orbs.length; k++) {
+          if (Physics.checkPenOrbOverlap(simCpu, orbs[k])) {
+            pickedOrb = true;
+            break;
+          }
+        }
+      }
+      if (!Physics.isPenMoving(simCpu) && !Physics.isPenMoving(simPlayer)) {
+        break;
+      }
+    }
+
+    return { simCpu, simPlayer, hitOpponent, maxImpact, pickedOrb };
+  }
+
+  function scoreOutcome(simCpu, simPlayer, hitOpponent, maxImpact, pickedOrb, desk) {
+    const activeDesk = desk || PenFight.Physics.DESK;
+
+    if (simPlayer.fellOff && !simCpu.fellOff) {
+      // Huge bonus for clean knockout; prefer staying safe from edges
+      return 1200 + distanceToNearestEdge(simCpu.x, simCpu.y, activeDesk) * 0.5;
+    }
+    if (simCpu.fellOff && simPlayer.fellOff) {
+      return -250; // Double ring-out (replay)
+    }
+    if (simCpu.fellOff) {
+      return -1200; // Self-knockout
+    }
+
+    // Neither fell off: push player toward nearest edge, keep CPU safe
+    const playerEdgeDist = distanceToNearestEdge(simPlayer.x, simPlayer.y, activeDesk);
+    const cpuEdgeDist = distanceToNearestEdge(simCpu.x, simCpu.y, activeDesk);
+
+    let score = (260 - playerEdgeDist) * 1.4;
+    score += Math.min(cpuEdgeDist, 140) * 0.8;
+    if (hitOpponent) score += 90 + maxImpact * 0.12;
+    if (!hitOpponent) score -= 180;
+    if (pickedOrb) score += 160;
+
+    return score;
+  }
+
+  function chooseShot(cpuPen, playerPen, difficulty, options) {
+    const opts = typeof options === "boolean" ? { allowRingOut: options } : options || {};
+    const canRingOut = opts.allowRingOut !== false;
+    const orbs = opts.orbs || [];
+    const desk = opts.desk || PenFight.Physics.DESK;
+    const dx = playerPen.x - cpuPen.x;
+    const dy = playerPen.y - cpuPen.y;
+    const directAngle = Math.atan2(dy, dx);
+
+    // Also compute angle toward nearest edge of player pen
+    const dLeft = playerPen.x - desk.left;
+    const dRight = desk.right - playerPen.x;
+    const dTop = playerPen.y - desk.top;
+    const dBottom = desk.bottom - playerPen.y;
+    const minEdge = Math.min(dLeft, dRight, dTop, dBottom);
+
+    let pushDirX = 0;
+    let pushDirY = 0;
+    if (minEdge === dLeft) pushDirX = -1;
+    else if (minEdge === dRight) pushDirX = 1;
+    else if (minEdge === dTop) pushDirY = -1;
+    else pushDirY = 1;
+
+    // Slight aim-behind offset to steer opponent toward nearest edge
+    const targetX = playerPen.x - pushDirX * 18;
+    const targetY = playerPen.y - pushDirY * 18;
+    const edgeBiasAngle = Math.atan2(targetY - cpuPen.y, targetX - cpuPen.x);
+
+    let angleOffsets;
+    let powers;
+    let spins;
+    let angleJitter;
+    let powerJitter;
+
+    if (difficulty === "easy") {
+      angleOffsets = [-0.08, 0, 0.08];
+      powers = [0.55, 0.78];
+      spins = [0];
+      angleJitter = 0.22; // ~12.5 deg
+      powerJitter = 0.20;
+    } else if (difficulty === "hard") {
+      angleOffsets = [-0.12, 0, 0.12];
+      powers = [0.74, 0.96];
+      spins = opts.fastMode ? [0] : [-3, 0, 3];
+      angleJitter = 0.035;
+      powerJitter = 0.05;
+    } else {
+      // medium
+      angleOffsets = [-0.12, 0, 0.12];
+      powers = [0.62, 0.9];
+      spins = [0];
+      angleJitter = 0.075; // ~4.3 deg
+      powerJitter = 0.08;
+    }
+
+    const baseAngles =
+      difficulty === "easy" ? [directAngle] : [directAngle, edgeBiasAngle];
+
+    // Medium/Hard consider only the nearest orb, to keep the search small
+    if (difficulty !== "easy" && orbs.length > 0) {
+      let nearest = orbs[0];
+      let nearestDist = Infinity;
+      for (let k = 0; k < orbs.length; k++) {
+        const d = Math.hypot(orbs[k].x - cpuPen.x, orbs[k].y - cpuPen.y);
+        if (d < nearestDist) {
+          nearestDist = d;
+          nearest = orbs[k];
+        }
+      }
+      baseAngles.push(Math.atan2(nearest.y - cpuPen.y, nearest.x - cpuPen.x));
+    }
+
+    let bestShot = {
+      angle: directAngle,
+      power: 0.75,
+      spin: 0,
+      score: -Infinity
+    };
+
+    const simOpts = {
+      allowRingOut: canRingOut,
+      frictionProfile: opts.frictionProfile,
+      desk,
+      orbs
+    };
+
+    let foundKnockout = false;
+    for (let b = 0; b < baseAngles.length && !foundKnockout; b++) {
+      for (let o = 0; o < angleOffsets.length && !foundKnockout; o++) {
+        const angle = baseAngles[b] + angleOffsets[o];
+        for (let p = 0; p < powers.length && !foundKnockout; p++) {
+          for (let s = 0; s < spins.length && !foundKnockout; s++) {
+            const sim = simulateShot(cpuPen, playerPen, angle, powers[p], spins[s], simOpts);
+            const score = scoreOutcome(
+              sim.simCpu,
+              sim.simPlayer,
+              sim.hitOpponent,
+              sim.maxImpact,
+              sim.pickedOrb,
+              desk
+            );
+            if (score > bestShot.score) {
+              bestShot = { angle, power: powers[p], spin: spins[s], score };
+            }
+            if (score >= 1150) foundKnockout = true;
+          }
+        }
+      }
+    }
+
+    // Apply human-like execution variance based on difficulty
+    const finalAngle = bestShot.angle + (Math.random() * 2 - 1) * angleJitter;
+    const finalPower = Math.max(
+      0.3,
+      Math.min(1, bestShot.power + (Math.random() * 2 - 1) * powerJitter)
+    );
+
+    return {
+      angle: finalAngle,
+      power: finalPower,
+      spin: cpuPen.frozenTurns > 0 ? 0 : bestShot.spin
+    };
+  }
+
+  PenFight.CPU = {
+    chooseShot
+  };
+})(window);
