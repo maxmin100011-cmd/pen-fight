@@ -1,0 +1,552 @@
+/**
+ * audio.js
+ * Procedural Web Audio synthesizer:
+ * - Exaggerated cartoon SFX (flick whoosh, plastic clack, slide-whistle fall, fanfares)
+ * - Cozy soft looping background track (marimba/kalimba chord groove)
+ * - Independent mute toggles for SFX and Music, saved in localStorage
+ */
+(function (global) {
+  "use strict";
+
+  const PenFight = (global.PenFight = global.PenFight || {});
+
+  const STORAGE_SFX = "penfight_sfx_muted";
+  const STORAGE_BGM = "penfight_bgm_muted";
+
+  let ctx = null;
+  let sfxGain = null;
+  let bgmGain = null;
+  let noiseBuffer = null;
+
+  let sfxMuted = safeReadBool(STORAGE_SFX, false);
+  let bgmMuted = safeReadBool(STORAGE_BGM, false);
+
+  let bgmTimer = null;
+  let bgmStep = 0;
+  let focusDucked = false;
+
+  function safeReadBool(key, fallback) {
+    try {
+      const val = global.localStorage && global.localStorage.getItem(key);
+      if (val === "true") return true;
+      if (val === "false") return false;
+    } catch (_) {}
+    return fallback;
+  }
+
+  function safeWriteBool(key, val) {
+    try {
+      if (global.localStorage) global.localStorage.setItem(key, String(val));
+    } catch (_) {}
+  }
+
+  function ensureContext() {
+    if (!ctx) {
+      const AudioCtx = global.AudioContext || global.webkitAudioContext;
+      if (!AudioCtx) return null;
+      ctx = new AudioCtx();
+
+      sfxGain = ctx.createGain();
+      sfxGain.gain.value = sfxMuted ? 0 : 0.72;
+      sfxGain.connect(ctx.destination);
+
+      bgmGain = ctx.createGain();
+      bgmGain.gain.value = bgmMuted ? 0 : 0.22;
+      bgmGain.connect(ctx.destination);
+
+      noiseBuffer = createNoiseBuffer(ctx);
+    }
+    if (ctx.state === "suspended") {
+      ctx.resume().catch(() => {});
+    }
+    return ctx;
+  }
+
+  function createNoiseBuffer(audioCtx) {
+    const length = Math.floor(audioCtx.sampleRate * 0.5);
+    const buffer = audioCtx.createBuffer(1, length, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    return buffer;
+  }
+
+  function unlock() {
+    const audioCtx = ensureContext();
+    if (audioCtx && !bgmTimer) {
+      startMusicLoop();
+    }
+  }
+
+  function playFlick(power) {
+    const c = ensureContext();
+    if (!c || sfxMuted) return;
+    const now = c.currentTime;
+    const p = Math.max(0.15, Math.min(1, power));
+
+    // Cartoon rubber-zip upward pitch
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(160 + p * 80, now);
+    osc.frequency.exponentialRampToValueAtTime(420 + p * 340, now + 0.09);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.24 * p + 0.08, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+    osc.connect(gain);
+    gain.connect(sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.14);
+
+    // Airy whoosh burst
+    const src = c.createBufferSource();
+    src.buffer = noiseBuffer;
+    const filter = c.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(500, now);
+    filter.frequency.exponentialRampToValueAtTime(1600 + p * 900, now + 0.11);
+    filter.Q.value = 2.2;
+    const nGain = c.createGain();
+    nGain.gain.setValueAtTime(0.18 * p, now);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    src.connect(filter);
+    filter.connect(nGain);
+    nGain.connect(sfxGain);
+    src.start(now);
+    src.stop(now + 0.15);
+  }
+
+  function playClack(impactSpeed) {
+    const c = ensureContext();
+    if (!c || sfxMuted) return;
+    const now = c.currentTime;
+    const intensity = Math.max(0.15, Math.min(1, impactSpeed / 780));
+
+    // 1. Crisp plastic-wood snap
+    const pop = c.createOscillator();
+    const popGain = c.createGain();
+    pop.type = "sine";
+    const pitchJitter = 0.92 + Math.random() * 0.16;
+    pop.frequency.setValueAtTime((520 + intensity * 260) * pitchJitter, now);
+    pop.frequency.exponentialRampToValueAtTime(140, now + 0.065);
+    popGain.gain.setValueAtTime(0.42 * intensity, now);
+    popGain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+    pop.connect(popGain);
+    popGain.connect(sfxGain);
+    pop.start(now);
+    pop.stop(now + 0.08);
+
+    // 2. Exaggerated cartoon hollow "tok" overtone on bigger hits
+    if (intensity > 0.35) {
+      const tok = c.createOscillator();
+      const tokGain = c.createGain();
+      tok.type = "triangle";
+      tok.frequency.setValueAtTime(980 * pitchJitter, now);
+      tok.frequency.exponentialRampToValueAtTime(310, now + 0.08);
+      tokGain.gain.setValueAtTime(0.22 * intensity, now);
+      tokGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      tok.connect(tokGain);
+      tokGain.connect(sfxGain);
+      tok.start(now);
+      tok.stop(now + 0.1);
+    }
+
+    // 3. Tiny click transient
+    const noise = c.createBufferSource();
+    noise.buffer = noiseBuffer;
+    const bp = c.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = 2100;
+    bp.Q.value = 3.0;
+    const nGain = c.createGain();
+    nGain.gain.setValueAtTime(0.26 * intensity, now);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+    noise.connect(bp);
+    bp.connect(nGain);
+    nGain.connect(sfxGain);
+    noise.start(now);
+    noise.stop(now + 0.04);
+  }
+
+  function playFall() {
+    const c = ensureContext();
+    if (!c || sfxMuted) return;
+    const now = c.currentTime;
+
+    // Classic cartoon slide-whistle descending off the desk
+    const whistle = c.createOscillator();
+    const wGain = c.createGain();
+    whistle.type = "sine";
+    whistle.frequency.setValueAtTime(780, now);
+    whistle.frequency.exponentialRampToValueAtTime(165, now + 0.48);
+    wGain.gain.setValueAtTime(0.001, now);
+    wGain.gain.linearRampToValueAtTime(0.22, now + 0.04);
+    wGain.gain.setValueAtTime(0.2, now + 0.34);
+    wGain.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
+    whistle.connect(wGain);
+    wGain.connect(sfxGain);
+    whistle.start(now);
+    whistle.stop(now + 0.54);
+
+    // Distant floor clatter/thud
+    const thudTime = now + 0.44;
+    const thud = c.createOscillator();
+    const tGain = c.createGain();
+    thud.type = "triangle";
+    thud.frequency.setValueAtTime(145, thudTime);
+    thud.frequency.exponentialRampToValueAtTime(52, thudTime + 0.14);
+    tGain.gain.setValueAtTime(0.28, thudTime);
+    tGain.gain.exponentialRampToValueAtTime(0.001, thudTime + 0.16);
+    thud.connect(tGain);
+    tGain.connect(sfxGain);
+    thud.start(thudTime);
+    thud.stop(thudTime + 0.17);
+  }
+
+  function playChimeNotes(freqs, stepSec, durationSec, volume) {
+    const c = ensureContext();
+    if (!c || sfxMuted) return;
+    const now = c.currentTime;
+    freqs.forEach((f, idx) => {
+      const t = now + idx * stepSec;
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(f, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(volume, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + durationSec);
+      osc.connect(gain);
+      gain.connect(sfxGain);
+      osc.start(t);
+      osc.stop(t + durationSec + 0.02);
+    });
+  }
+
+  function playRoundWin() {
+    playChimeNotes([523.25, 659.25, 783.99], 0.08, 0.28, 0.24);
+  }
+
+  function playMatchWin() {
+    playChimeNotes([523.25, 659.25, 783.99, 1046.5], 0.09, 0.42, 0.28);
+  }
+
+  function playReplay() {
+    playChimeNotes([392.0, 349.23, 392.0], 0.09, 0.22, 0.2);
+  }
+
+  function playUiClick() {
+    const c = ensureContext();
+    if (!c || sfxMuted) return;
+    const now = c.currentTime;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(640, now);
+    osc.frequency.exponentialRampToValueAtTime(320, now + 0.04);
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+    osc.connect(gain);
+    gain.connect(sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.05);
+  }
+
+  function playSpinTick(spinLevel) {
+    const c = ensureContext();
+    if (!c || sfxMuted) return;
+    const now = c.currentTime;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(480 + Math.abs(spinLevel) * 45, now);
+    gain.gain.setValueAtTime(0.09, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+    osc.connect(gain);
+    gain.connect(sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.035);
+  }
+
+  function playWallBounce(impactSpeed) {
+    const c = ensureContext();
+    if (!c || sfxMuted) return;
+    const now = c.currentTime;
+    const intensity = Math.max(0.15, Math.min(1, impactSpeed / 700));
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(240 + intensity * 120, now);
+    osc.frequency.exponentialRampToValueAtTime(95, now + 0.08);
+    gain.gain.setValueAtTime(0.28 * intensity, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    osc.connect(gain);
+    gain.connect(sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.1);
+  }
+
+  function playOrbPickup(type) {
+    if (type === "cryo") {
+      playChimeNotes([880, 1174.66, 1567.98], 0.055, 0.28, 0.19);
+    } else if (type === "nova") {
+      const c = ensureContext();
+      if (!c || sfxMuted) return;
+      const now = c.currentTime;
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(240, now);
+      osc.frequency.exponentialRampToValueAtTime(52, now + 0.32);
+      gain.gain.setValueAtTime(0.35, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+      osc.connect(gain);
+      gain.connect(sfxGain);
+      osc.start(now);
+      osc.stop(now + 0.35);
+      playChimeNotes([587.33, 880], 0.06, 0.25, 0.18);
+    } else if (type === "meteor") {
+      playChimeNotes([329.63, 493.88, 783.99], 0.05, 0.25, 0.22);
+    } else {
+      playChimeNotes([523.25, 783.99, 1046.5], 0.05, 0.26, 0.2);
+    }
+  }
+
+  function playShieldSave() {
+    playChimeNotes([440, 659.25, 987.77, 1318.5], 0.045, 0.26, 0.22);
+  }
+
+  function playBlast() {
+    const c = ensureContext();
+    if (!c || sfxMuted) return;
+    const now = c.currentTime;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(190, now);
+    osc.frequency.exponentialRampToValueAtTime(42, now + 0.26);
+    gain.gain.setValueAtTime(0.3, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+    osc.connect(gain);
+    gain.connect(sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.29);
+  }
+
+  function playSkipWave() {
+    playChimeNotes([987.77, 783.99, 1174.66, 1567.98], 0.055, 0.3, 0.22);
+  }
+
+  function playWormholeWarp() {
+    const c = ensureContext();
+    if (!c || sfxMuted) return;
+    const now = c.currentTime;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(280, now);
+    osc.frequency.exponentialRampToValueAtTime(1180, now + 0.14);
+    osc.frequency.exponentialRampToValueAtTime(420, now + 0.28);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.24, now + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+    osc.connect(gain);
+    gain.connect(sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.31);
+  }
+
+  function playVoidSuck() {
+    const c = ensureContext();
+    if (!c || sfxMuted) return;
+    const now = c.currentTime;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(420, now);
+    osc.frequency.exponentialRampToValueAtTime(48, now + 0.45);
+    gain.gain.setValueAtTime(0.32, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+    osc.connect(gain);
+    gain.connect(sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.5);
+  }
+
+  function playLavaCrumble() {
+    const c = ensureContext();
+    if (!c || sfxMuted) return;
+    const now = c.currentTime;
+    const src = c.createBufferSource();
+    src.buffer = noiseBuffer;
+    const lp = c.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(950, now);
+    lp.frequency.exponentialRampToValueAtTime(180, now + 0.32);
+    const nGain = c.createGain();
+    nGain.gain.setValueAtTime(0.32, now);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+    src.connect(lp);
+    lp.connect(nGain);
+    nGain.connect(sfxGain);
+    src.start(now);
+    src.stop(now + 0.36);
+
+    const boom = c.createOscillator();
+    const bGain = c.createGain();
+    boom.type = "triangle";
+    boom.frequency.setValueAtTime(135, now);
+    boom.frequency.exponentialRampToValueAtTime(44, now + 0.25);
+    bGain.gain.setValueAtTime(0.3, now);
+    bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
+    boom.connect(bGain);
+    bGain.connect(sfxGain);
+    boom.start(now);
+    boom.stop(now + 0.28);
+  }
+
+  function playArmorShatter() {
+    playBlast();
+    playChimeNotes([659.25, 493.88, 329.63], 0.05, 0.24, 0.24);
+  }
+
+  function playGrandVictory() {
+    playChimeNotes([523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98], 0.09, 0.55, 0.28);
+  }
+
+  // ---------------- SOFT LOOPING COZY BACKGROUND TRACK ----------------
+
+  // 16-step cozy C-major pentatonic / lo-fi kalimba progression
+  const BGM_CHORDS = [
+    [261.63, 329.63, 392.0, 493.88], // Cmaj7
+    [220.0, 261.63, 329.63, 392.0],  // Am7
+    [174.61, 220.0, 261.63, 329.63], // Fmaj7
+    [196.0, 246.94, 293.66, 329.63]  // G6
+  ];
+
+  const BGM_MELODY = [
+    523.25, 0, 659.25, 587.33,
+    493.88, 0, 523.25, 0,
+    440.0,  0, 523.25, 659.25,
+    587.33, 0, 493.88, 392.0
+  ];
+
+  function triggerBgmNote(freq, duration, vol, type) {
+    if (!ctx || bgmMuted || !freq) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+
+    filter.type = "lowpass";
+    filter.frequency.value = 1150;
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(bgmGain);
+
+    osc.start(now);
+    osc.stop(now + duration + 0.03);
+  }
+
+  function startMusicLoop() {
+    if (bgmTimer) return;
+    const stepMs = 320; // ~94 BPM eighth notes
+    bgmTimer = global.setInterval(() => {
+      if (!ctx || ctx.state !== "running" || bgmMuted) return;
+      const bar = Math.floor(bgmStep / 4) % BGM_CHORDS.length;
+      const beatInBar = bgmStep % 4;
+      const chord = BGM_CHORDS[bar];
+
+      // Soft warm bass/pad pulse on beat 0 & 2 of each bar
+      if (beatInBar === 0) {
+        triggerBgmNote(chord[0] * 0.5, 1.15, 0.26, "sine");
+        triggerBgmNote(chord[1], 0.9, 0.14, "sine");
+        triggerBgmNote(chord[2], 0.9, 0.12, "sine");
+      } else if (beatInBar === 2) {
+        triggerBgmNote(chord[3], 0.55, 0.11, "sine");
+      }
+
+      // Gentle kalimba pluck melody
+      const melNote = BGM_MELODY[bgmStep % BGM_MELODY.length];
+      if (melNote > 0) {
+        triggerBgmNote(melNote, 0.36, 0.15, "triangle");
+      }
+
+      bgmStep = (bgmStep + 1) % 16;
+    }, stepMs);
+  }
+
+  function toggleSfx() {
+    sfxMuted = !sfxMuted;
+    safeWriteBool(STORAGE_SFX, sfxMuted);
+    if (sfxGain && ctx) {
+      sfxGain.gain.setTargetAtTime(sfxMuted ? 0 : 0.72, ctx.currentTime, 0.02);
+    }
+    if (!sfxMuted) playUiClick();
+    return sfxMuted;
+  }
+
+  function toggleBgm() {
+    bgmMuted = !bgmMuted;
+    safeWriteBool(STORAGE_BGM, bgmMuted);
+    ensureContext();
+    if (!bgmTimer) startMusicLoop();
+    if (bgmGain && ctx) {
+      bgmGain.gain.setTargetAtTime(bgmMuted ? 0 : focusDucked ? 0.045 : 0.22, ctx.currentTime, 0.05);
+    }
+    playUiClick();
+    return bgmMuted;
+  }
+
+  function setFocusDuck(on) {
+    const next = !!on;
+    if (next === focusDucked) return;
+    focusDucked = next;
+    if (!bgmGain || !ctx || bgmMuted) return;
+    bgmGain.gain.setTargetAtTime(focusDucked ? 0.045 : 0.22, ctx.currentTime, 0.06);
+  }
+
+  function isSfxMuted() {
+    return sfxMuted;
+  }
+
+  function isBgmMuted() {
+    return bgmMuted;
+  }
+
+  PenFight.Audio = {
+    unlock,
+    playFlick,
+    playClack,
+    playFall,
+    playRoundWin,
+    playMatchWin,
+    playReplay,
+    playUiClick,
+    playSpinTick,
+    playWallBounce,
+    playOrbPickup,
+    playShieldSave,
+    playBlast,
+    playSkipWave,
+    playWormholeWarp,
+    playVoidSuck,
+    playLavaCrumble,
+    playArmorShatter,
+    playGrandVictory,
+    toggleSfx,
+    toggleBgm,
+    setFocusDuck,
+    isSfxMuted,
+    isBgmMuted
+  };
+})(window);
