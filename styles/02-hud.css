@@ -1,0 +1,484 @@
+/* =====================================================================
+   02-hud.css - Top HUD, player cards, turn banner, aim HUD, power mode
+   HUD (Hell & Titan), control bar, hints, and gameplay event HUDs
+   (rooftop, heist, event meter).
+   Load order: 2 of 5
+   ===================================================================== */
+
+/* ---------------- HUD ---------------- */
+
+#hud {
+  position: absolute;
+  top: 16px;
+  left: 24px;
+  right: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.player-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(255, 249, 239, 0.94);
+  border: 2px solid var(--card-border);
+  border-radius: 16px;
+  padding: 8px 14px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  min-width: 225px;
+}
+
+.player-badge {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.2);
+}
+
+.p1-dot { background: var(--p1); }
+.p2-dot { background: var(--p2); }
+
+.player-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.player-info.right {
+  align-items: flex-end;
+}
+
+.player-name {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+
+.score-pips {
+  display: flex;
+  gap: 6px;
+}
+
+.score-pips.right {
+  flex-direction: row-reverse;
+}
+
+.pip {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid #cbb79c;
+  background: #f2e6d3;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s;
+}
+
+.pip.filled.p1 {
+  background: var(--p1);
+  border-color: var(--p1-dark);
+  transform: scale(1.12);
+}
+
+.pip.filled.p2 {
+  background: var(--p2);
+  border-color: var(--p2-dark);
+  transform: scale(1.12);
+}
+
+.pip.half.p1 {
+  background: linear-gradient(90deg, var(--p1) 50%, #f2e6d3 50%);
+  border-color: var(--p1-dark);
+  transform: scale(1.06);
+}
+
+.pip.half.p2 {
+  background: linear-gradient(90deg, #f2e6d3 50%, var(--p2) 50%);
+  border-color: var(--p2-dark);
+  transform: scale(1.06);
+}
+
+.hud-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.round-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  color: #f6e7cf;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.turn-banner {
+  padding: 6px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+  transition: background 0.25s ease, transform 0.2s ease;
+}
+
+.turn-banner.p1-turn { background: var(--p1); }
+.turn-banner.p2-turn { background: var(--p2); }
+.turn-banner.neutral { background: #786252; }
+
+.hud-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hud-actions {
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.state-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #b5a28e;
+}
+
+.state-dot.on {
+  background: var(--mint);
+}
+
+/* ---------------- AIM HUD & HINTS ---------------- */
+
+#aim-hud {
+  position: absolute;
+  bottom: 42px;
+  left: 24px;
+  display: flex;
+  gap: 10px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.aim-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 249, 239, 0.92);
+  border: 2px solid var(--card-border);
+  border-radius: 12px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.aim-label {
+  color: var(--ink-muted);
+  letter-spacing: 0.8px;
+}
+
+.aim-val {
+  min-width: 34px;
+  text-align: right;
+  color: var(--ink);
+}
+
+.aim-hint {
+  font-weight: 600;
+  color: var(--ink-muted);
+  font-size: 11px;
+}
+
+.power-track {
+  width: 96px;
+  height: 10px;
+  background: #e9dac2;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.power-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #34d399, #f59e0b, #ef4444);
+  border-radius: 999px;
+  transition: width 0.04s linear;
+}
+
+/* ---------------- POWER MODE HUD (HELL MODE) ---------------- */
+
+#power-mode-hud,
+#titan-powers-hud {
+  position: absolute;
+  bottom: 42px;
+  right: 24px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: rgba(28, 22, 20, 0.92);
+  border: 2px solid #ea580c;
+  border-radius: 14px;
+  padding: 5px 10px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  z-index: 10;
+}
+
+#titan-powers-hud {
+  border-color: #6366f1;
+  background: rgba(15, 23, 42, 0.92);
+}
+
+.power-mode-title {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.9px;
+  color: #fdba74;
+  margin-right: 2px;
+}
+
+.power-mode-title.titan {
+  color: #fde68a;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(99, 102, 241, 0.35);
+}
+
+.pwr-toggle.active-titan {
+  background: linear-gradient(180deg, #818cf8, #4f46e5);
+  color: #ffffff;
+  border-color: #fde68a;
+}
+
+.pwr-toggle:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.pwr-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  border: 2px solid #57453a;
+  background: #2f241d;
+  color: #f5e6d3;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.pwr-toggle:hover {
+  transform: translateY(-1px);
+  border-color: #fb923c;
+}
+
+.pwr-toggle.active-heavy {
+  background: linear-gradient(180deg, #f59e0b, #d97706);
+  color: #291803;
+  border-color: #fde68a;
+}
+
+.pwr-toggle.active-boost {
+  background: linear-gradient(180deg, #f43f5e, #e11d48);
+  color: #ffffff;
+  border-color: #fda4af;
+}
+
+.pwr-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.25);
+  font-size: 11px;
+  font-weight: 900;
+}
+
+#control-bar {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 244, 226, 0.78);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 9;
+}
+
+#first-hint {
+  position: absolute;
+  bottom: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(47, 36, 29, 0.94);
+  color: #fff7ea;
+  border: 2px solid #f59e0b;
+  border-radius: 14px;
+  padding: 11px 20px;
+  font-size: 14px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+  z-index: 15;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  animation: floatUp 0.25s ease-out;
+}
+
+.hint-dismiss {
+  font-size: 11px;
+  font-weight: 700;
+  color: #fcd34d;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+/* Santa's Rooftop Mayhem compact gameplay HUD */
+.rooftop-hud {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(11, 19, 43, 0.9);
+  border: 1.5px solid rgba(253, 224, 71, 0.65);
+  color: #f8fafc;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.rooftop-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.rooftop-pill.act { background: #991b1b; color: #fef3c7; }
+.rooftop-pill.clock { background: #1e293b; color: #bae6fd; }
+.rooftop-pill.clock.midnight { background: #f59e0b; color: #0f172a; }
+.rooftop-pill.wind { background: rgba(14, 165, 233, 0.25); color: #e0f2fe; border: 1px solid rgba(125, 211, 252, 0.4); }
+.rooftop-pill.chimney { background: #0f766e; color: #ccfbf1; }
+.rooftop-pill.chimney.warning { background: #b45309; color: #fef08a; }
+.rooftop-pill.chimney.furnace { background: #dc2626; color: #fef08a; }
+
+.wind-arrow {
+  display: inline-block;
+  font-size: 11px;
+  transition: transform 0.28s ease;
+}
+
+/* Last Bench Heist compact gameplay HUD */
+.heist-hud {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1.5px solid rgba(148, 163, 184, 0.65);
+  color: #f8fafc;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.heist-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+}
+.heist-pill.writing { background: #14532d; color: #bbf7d0; }
+.heist-pill.warning { background: #92400e; color: #fde68a; }
+.heist-pill.watching { background: #991b1b; color: #fecaca; }
+
+.heist-noise-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.heist-noise-label,
+.heist-strike-lbl {
+  font-size: 10px;
+  color: #cbd5e1;
+}
+
+.heist-noise-track {
+  width: 74px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+
+.heist-noise-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #22c55e, #f59e0b, #ef4444);
+  transition: width 0.08s linear;
+}
+
+.heist-noise-val {
+  min-width: 20px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: #f8fafc;
+}
+
+.heist-strikes-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.heist-dots {
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: #fca5a5;
+}
+
+.heist-strike-sep {
+  color: rgba(255, 255, 255, 0.25);
+  margin: 0 2px;
+}
+
+.event-meter {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1.5px solid rgba(251, 191, 36, 0.55);
+  color: #fef3c7;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.7px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.event-meter.theme-football {
+  background: rgba(15, 46, 27, 0.9);
+  border-color: rgba(134, 239, 172, 0.7);
+  color: #ecfdf5;
+}

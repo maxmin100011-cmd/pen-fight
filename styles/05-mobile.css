@@ -1,0 +1,321 @@
+/* =====================================================================
+   05-mobile.css - Cancel aim button, spin -/+, portrait rotate prompt,
+   touch enhancements (body.is-touch), and mobile media queries.
+   Load order: 5 of 5
+   ===================================================================== */
+
+/* =====================================================================
+   MOBILE-FIRST TOUCH UI, SMOOTHER VISUALS & ZERO DESKTOP REGRESSION
+   Desktop stays untouched; mobile rules activate on touch / small screens.
+   ===================================================================== */
+
+.mobile-only {
+  display: none !important;
+}
+
+#game-canvas {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+/* Floating Cancel Aim button (touch drag only) */
+.mobile-cancel-aim {
+  position: absolute;
+  bottom: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 16;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  border-radius: 999px;
+  border: 2px solid rgba(254, 202, 202, 0.85);
+  background: rgba(153, 27, 27, 0.88);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.12s ease, background 0.14s ease;
+}
+
+.mobile-cancel-aim:active {
+  transform: translateX(-50%) scale(0.94);
+  background: rgba(185, 28, 28, 0.96);
+}
+
+/* On-screen Spin -/+ controls (hidden on desktop) */
+.mobile-spin-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 2px solid #d6c3a5;
+  background: linear-gradient(180deg, #fffdf9 0%, #f3e6d0 100%);
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  box-shadow: 0 2px 6px rgba(24, 15, 9, 0.16);
+  transition: transform 0.1s ease, background 0.12s ease, border-color 0.12s ease;
+}
+
+.mobile-spin-btn:active {
+  transform: scale(0.91);
+  background: #fde68a;
+  border-color: #d97706;
+}
+
+/* Portrait Rotate Prompt (hidden on desktop & landscape) */
+.rotate-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(24, 18, 14, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #fff9ef;
+  text-align: center;
+}
+
+.rotate-card {
+  max-width: 320px;
+  padding: 28px 24px;
+  border-radius: 24px;
+  background: rgba(43, 36, 31, 0.96);
+  border: 2px solid rgba(245, 158, 11, 0.45);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.rotate-icon {
+  font-size: 46px;
+  animation: rotatePulse 2.2s ease-in-out infinite;
+}
+
+@keyframes rotatePulse {
+  0%, 100% { transform: rotate(0deg); }
+  45%, 60% { transform: rotate(-90deg); }
+}
+
+.rotate-card h2 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 900;
+  color: #fde68a;
+}
+
+.rotate-card p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: rgba(255, 249, 239, 0.85);
+}
+
+.rotate-dismiss-btn {
+  margin-top: 6px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 249, 239, 0.35);
+  background: rgba(255, 249, 239, 0.12);
+  color: #fff9ef;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.rotate-dismiss-btn:active {
+  transform: scale(0.95);
+  background: rgba(255, 249, 239, 0.22);
+}
+
+/* ---- Touch / Mobile-only enhancements ---- */
+body.is-touch,
+body.is-touch #app {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body.is-touch #app {
+  height: 100dvh;
+  padding:
+    env(safe-area-inset-top)
+    env(safe-area-inset-right)
+    env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+body.is-touch .desktop-only {
+  display: none !important;
+}
+
+body.is-touch .mobile-only {
+  display: inline-flex !important;
+}
+
+body.is-touch .hint-body.mobile-only {
+  display: inline !important;
+}
+
+body.is-touch .hint-dismiss.mobile-only {
+  display: inline !important;
+}
+
+body.is-touch #stage {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Smoother glassmorphic HUD pills on mobile */
+body.is-touch .player-card,
+body.is-touch .aim-pill {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  background: rgba(255, 249, 239, 0.88);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+body.is-touch #aim-hud {
+  bottom: 34px;
+  left: 20px;
+  gap: 12px;
+  pointer-events: none;
+}
+
+body.is-touch .aim-pill.spin-pill {
+  pointer-events: auto;
+  padding: 5px 8px;
+  gap: 8px;
+  border-radius: 14px;
+}
+
+body.is-touch .aim-pill.power-pill {
+  padding: 10px 14px;
+  border-radius: 14px;
+}
+
+body.is-touch .aim-label {
+  font-size: 13px;
+}
+
+body.is-touch .aim-val {
+  font-size: 15px;
+  min-width: 28px;
+  text-align: center;
+}
+
+/* Larger thumb-friendly HUD & Power buttons */
+body.is-touch .hud-actions .icon-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+  touch-action: manipulation;
+  transition: transform 0.1s ease, background 0.14s ease;
+}
+
+body.is-touch .hud-actions .icon-btn:active,
+body.is-touch .ios-icon-btn:active,
+body.is-touch .pwr-toggle:active,
+body.is-touch .seg-btn:active,
+body.is-touch .tab-btn:active,
+body.is-touch .primary-btn:active,
+body.is-touch .secondary-btn:active {
+  transform: scale(0.94);
+}
+
+body.is-touch #power-mode-hud,
+body.is-touch #titan-powers-hud {
+  bottom: 34px;
+  right: 20px;
+  padding: 6px 10px;
+  gap: 8px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+body.is-touch .pwr-toggle {
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 13px;
+  border-radius: 12px;
+  touch-action: manipulation;
+}
+
+body.is-touch #control-bar {
+  bottom: 8px;
+  font-size: 12.5px;
+  letter-spacing: 0.2px;
+  color: rgba(255, 244, 226, 0.82);
+}
+
+body.is-touch #first-hint {
+  bottom: 94px;
+  max-width: 780px;
+  padding: 13px 22px;
+  font-size: 15px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  touch-action: manipulation;
+}
+
+/* Smooth scrollable overlays for touch devices */
+body.is-touch .overlay {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+body.is-touch .menu-card,
+body.is-touch .modal-card {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Show rotate prompt only on touch phones held in portrait */
+@media (orientation: portrait) and (max-width: 900px) {
+  body.is-touch:not(.rotate-dismissed) .rotate-overlay {
+    display: flex;
+  }
+}
+
+/* Tighter, cleaner visual polish on compact mobile screens */
+@media (pointer: coarse) and (max-height: 520px) {
+  #hud {
+    top: 10px;
+    left: 16px;
+    right: 16px;
+  }
+
+  body.is-touch #aim-hud {
+    bottom: 28px;
+    left: 16px;
+  }
+
+  body.is-touch #power-mode-hud,
+  body.is-touch #titan-powers-hud {
+    bottom: 28px;
+    right: 16px;
+  }
+
+  body.is-touch .mobile-cancel-aim {
+    bottom: 92px;
+  }
+}
