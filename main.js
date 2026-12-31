@@ -590,8 +590,9 @@
     mobileCancelAimEl.classList.toggle("hidden", !(isTouchDevice && show));
   }
 
-  function syncCanvasDpr() {
-    const dpr = Math.min(global.devicePixelRatio || 1, 2);
+  function syncCanvasDpr(stageScale) {
+    const scaleFactor = Math.max(1, stageScale || 1);
+    const dpr = Math.min((global.devicePixelRatio || 1) * scaleFactor, 3);
     const targetW = Math.round(WIDTH * dpr);
     const targetH = Math.round(HEIGHT * dpr);
     if (canvas.width !== targetW || canvas.height !== targetH) {
@@ -602,12 +603,12 @@
   }
 
   function fitStage() {
-    syncCanvasDpr();
     const vw = (global.visualViewport && global.visualViewport.width) || global.innerWidth;
     const vh = (global.visualViewport && global.visualViewport.height) || global.innerHeight;
     const scaleX = vw / WIDTH;
     const scaleY = vh / HEIGHT;
     const scale = Math.min(scaleX, scaleY);
+    syncCanvasDpr(scale);
     stageEl.style.transform = "scale(" + scale + ")";
     document.documentElement.style.setProperty("--stage-scale", String(scale));
   }

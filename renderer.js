@@ -3124,10 +3124,14 @@
     ctx.arc(pen.x, pen.y, radius, startAngle, endAngle, false);
     ctx.stroke();
 
-    // Large countdown number above the pen from 3 seconds down
+    // Large countdown number above the pen from 3 seconds down (flip below if near top HUD)
     if (urgent) {
       const displayNum = String(Math.max(1, Math.ceil(timeLeft)));
-      const textY = pen.y - radius - 14;
+      let textY = pen.y - radius - 14;
+      if (textY < 110) {
+        textY = pen.y + radius + 22;
+      }
+      textY = Math.max(110, Math.min(640, textY));
       ctx.font = "900 34px Nunito, system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";

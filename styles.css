@@ -3373,10 +3373,6 @@ html, body {
   display: none !important;
 }
 
-#stage {
-  will-change: transform;
-}
-
 #game-canvas {
   touch-action: none;
   -webkit-touch-callout: none;
