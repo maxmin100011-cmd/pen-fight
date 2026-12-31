@@ -8,7 +8,11 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#2b241f" />
   <title>Pen Fight</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles/01-base.css" />
+  <link rel="stylesheet" href="styles/02-hud.css" />
+  <link rel="stylesheet" href="styles/03-menus.css" />
+  <link rel="stylesheet" href="styles/04-arena.css" />
+  <link rel="stylesheet" href="styles/05-mobile.css" />
 </head>
 <body>
   <div id="app">
@@ -782,16 +786,28 @@
   </div>
 
   <!-- Clean modular scripts (works seamlessly via file:// AND Electron) -->
-  <script defer src="physics.js"></script>
-  <script defer src="cpu.js"></script>
-  <script defer src="audio.js"></script>
-  <script defer src="particles.js"></script>
-  <script defer src="renderer.js"></script>
-  <script defer src="heist.js"></script>
-  <script defer src="rooftop.js"></script>
-  <script defer src="painttank.js"></script>
-  <script defer src="pirates.js"></script>
-  <script defer src="training.js"></script>
-  <script defer src="main.js"></script>
+  <script defer src="src/core/physics.js"></script>
+  <script defer src="src/core/audio.js"></script>
+  <script defer src="src/core/particles.js"></script>
+  <script defer src="src/engine/cpu.js"></script>
+  <script defer src="src/render/palettes.js"></script>
+  <script defer src="src/render/floors.js"></script>
+  <script defer src="src/render/desks.js"></script>
+  <script defer src="src/render/entities.js"></script>
+  <script defer src="src/render/renderer.js"></script>
+  <script defer src="src/modes/heist.js"></script>
+  <script defer src="src/modes/rooftop.js"></script>
+  <script defer src="src/modes/painttank.js"></script>
+  <script defer src="src/modes/pirates.js"></script>
+  <script defer src="src/modes/training.js"></script>
+  <script defer src="src/app/state.js"></script>
+  <script defer src="src/app/helpers.js"></script>
+  <script defer src="src/app/hud.js"></script>
+  <script defer src="src/app/effects.js"></script>
+  <script defer src="src/app/match.js"></script>
+  <script defer src="src/app/input.js"></script>
+  <script defer src="src/app/loop.js"></script>
+  <script defer src="src/app/menu.js"></script>
+  <script defer src="src/app/main.js"></script>
 </body>
 </html>
