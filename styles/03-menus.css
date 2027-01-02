@@ -1007,67 +1007,129 @@
 }
 
 /* Unified F -> SSS CPU Rank Selector Strip */
+.rank-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.rank-header-row .section-label {
+  margin-bottom: 0;
+}
+.rank-live-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.25px;
+  line-height: 1.15;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.rank-live-tag.rank-f { background: #e2e8f0; color: #334155; }
+.rank-live-tag.rank-d { background: #fef3c7; color: #92400e; }
+.rank-live-tag.rank-c { background: #d1fae5; color: #065f46; }
+.rank-live-tag.rank-b { background: #e0f2fe; color: #075985; }
+.rank-live-tag.rank-a { background: #ede9fe; color: #5b21b6; }
+.rank-live-tag.rank-s { background: #fef08a; color: #854d0e; }
+.rank-live-tag.rank-ss { background: #fee2e2; color: #991b1b; }
+.rank-live-tag.rank-sss {
+  background: linear-gradient(135deg, #09090b, #3b0764);
+  color: #fde047;
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.35);
+}
+
 .rank-strip {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 3px;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, 1.25fr) minmax(0, 1.6fr);
+  gap: 4px;
   background: #efeae2;
-  padding: 3px;
-  border-radius: 10px;
+  border: 1px solid #e2d9cb;
+  padding: 4px;
+  border-radius: 11px;
   width: 100%;
+  box-sizing: border-box;
+  overflow: visible;
+}
+.rank-strip.rank-grid-2x4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
 }
 .rank-strip.wide {
   gap: 5px;
-  padding: 4px;
+  padding: 5px;
+}
+#classic-diff-section {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 .rank-btn {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
   border: 1.5px solid transparent;
-  background: transparent;
+  background: rgba(255, 255, 255, 0.45);
   color: #475569;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 900;
-  letter-spacing: 0.2px;
-  padding: 5px 2px;
-  border-radius: 7px;
+  letter-spacing: 0.35px;
+  border-radius: 8px;
   cursor: pointer;
   line-height: 1;
-  transition: transform 0.12s ease, background 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+  white-space: nowrap;
+  box-sizing: border-box;
+  transition: transform 0.12s ease, background 0.12s ease, color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+.rank-strip.rank-grid-2x4 .rank-btn {
+  height: 26px;
+  font-size: 11px;
 }
 .rank-btn:hover {
-  background: rgba(255, 255, 255, 0.72);
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
   transform: translateY(-1px);
 }
 .rank-btn.beaten::after {
   content: "✓";
   position: absolute;
-  top: -3px;
-  right: -2px;
-  font-size: 7.5px;
+  top: 2px;
+  right: 2px;
+  font-size: 7px;
   font-weight: 900;
   color: #16a34a;
   background: #ffffff;
   border-radius: 999px;
   padding: 0 2px;
   line-height: 1.1;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
 }
 .rank-btn.active {
   transform: translateY(-1px);
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 3px 9px rgba(15, 23, 42, 0.22);
+  z-index: 1;
 }
 .rank-btn.rank-f.active { background: #64748b; color: #f8fafc; border-color: #334155; }
 .rank-btn.rank-d.active { background: #b45309; color: #fef3c7; border-color: #78350f; }
 .rank-btn.rank-c.active { background: #059669; color: #ecfdf5; border-color: #065f46; }
 .rank-btn.rank-b.active { background: #0284c7; color: #f0f9ff; border-color: #075985; }
 .rank-btn.rank-a.active { background: #7c3aed; color: #f5f3ff; border-color: #4c1d95; }
-.rank-btn.rank-s.active { background: linear-gradient(135deg, #f59e0b, #d97706); color: #09090b; border-color: #fef08a; }
-.rank-btn.rank-ss.active { background: linear-gradient(135deg, #dc2626, #991b1b); color: #fef08a; border-color: #fca5a5; }
+.rank-btn.rank-s.active { background: linear-gradient(135deg, #facc15, #d97706); color: #09090b; border-color: #fef08a; }
+.rank-btn.rank-ss.active { background: linear-gradient(135deg, #ef4444, #991b1b); color: #fef08a; border-color: #fca5a5; }
 .rank-btn.rank-sss.active {
   background: linear-gradient(135deg, #09090b 0%, #3b0764 52%, #b45309 100%);
   color: #fde047;
   border-color: #facc15;
-  box-shadow: 0 0 14px rgba(250, 204, 21, 0.55);
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.48), 0 3px 8px rgba(0, 0, 0, 0.28);
 }
 
 .spotlight-top {

@@ -568,6 +568,7 @@
 
     App.bindGroup("classic-diff-selector", ".rank-btn", "data-diff", (diff) => {
       App.settings.classicDifficulty = diff;
+      syncClassicRankTag();
     });
 
     App.bindGroup("classic-theme-selector", ".seg-btn", "data-ctheme", (theme) => {
@@ -887,12 +888,23 @@
     });
   }
 
+  function syncClassicRankTag() {
+    const tag = document.getElementById("classic-rank-tag");
+    if (!tag) return;
+    const meta = PenFight.CPU && PenFight.CPU.getRankMeta
+      ? PenFight.CPU.getRankMeta(App.settings.classicDifficulty)
+      : { id: App.settings.classicDifficulty || "B", title: "Rival" };
+    tag.className = "rank-live-tag rank-" + meta.id.toLowerCase();
+    tag.textContent = meta.id + " • " + meta.title;
+  }
+
   function syncBeatenRanks() {
     const beaten = App.beatenRanks || [];
     document.querySelectorAll(".rank-btn[data-diff], .rank-btn[data-ts-level]").forEach((btn) => {
       const r = btn.getAttribute("data-diff") || btn.getAttribute("data-ts-level");
       btn.classList.toggle("beaten", beaten.indexOf(r) !== -1);
     });
+    syncClassicRankTag();
   }
 
   App.syncBeatenRanks = syncBeatenRanks;
