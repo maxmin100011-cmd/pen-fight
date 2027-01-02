@@ -35,19 +35,23 @@
           <div id="turn-banner" class="turn-banner p1-turn">PLAYER 1'S TURN</div>
           <div id="event-meter" class="event-meter hidden"></div>
           <div id="heist-hud" class="heist-hud hidden">
+            <span id="heist-act-pill" class="heist-pill act">ACT I</span>
             <span id="heist-teacher-pill" class="heist-pill writing">WRITING</span>
+            <span id="heist-stars-pill" class="heist-pill stars">★☆☆☆☆</span>
             <div class="heist-noise-wrap">
-              <span class="heist-noise-label">NOISE</span>
+              <span class="heist-noise-label">HEAT</span>
               <div class="heist-noise-track">
                 <div id="heist-noise-fill" class="heist-noise-fill"></div>
               </div>
               <span id="heist-noise-val" class="heist-noise-val">0</span>
             </div>
+            <span id="heist-cash-pill" class="heist-pill cash">₹0</span>
+            <span id="heist-bell-pill" class="heist-pill bell hidden">18s</span>
             <div class="heist-strikes-wrap">
               <span class="heist-strike-lbl">YOU</span>
               <span id="heist-p1-strikes" class="heist-dots">○○○</span>
               <span class="heist-strike-sep">|</span>
-              <span class="heist-strike-lbl">CPU</span>
+              <span class="heist-strike-lbl">FOE</span>
               <span id="heist-p2-strikes" class="heist-dots">○○○</span>
             </div>
           </div>
@@ -59,6 +63,18 @@
               <span id="rooftop-wind-text">CALM E</span>
             </span>
             <span id="rooftop-chimney-pill" class="rooftop-pill chimney">WARP 0/3</span>
+          </div>
+          <div id="jjk-hud" class="jjk-hud hidden">
+            <span id="jjk-grade-pill" class="jjk-pill grade">GRADE 3</span>
+            <div class="jjk-ce-wrap">
+              <span class="jjk-ce-lbl" id="jjk-p1-ce-lbl">CE</span>
+              <div class="jjk-ce-track">
+                <div id="jjk-p1-ce-fill" class="jjk-ce-fill p1"></div>
+              </div>
+              <span id="jjk-p1-ce-val" class="jjk-ce-val">35%</span>
+            </div>
+            <span id="jjk-finger-pill" class="jjk-pill finger">🩸 0</span>
+            <span id="jjk-p2-ce-pill" class="jjk-pill opp">FOE 35%</span>
           </div>
         </div>
 
@@ -144,6 +160,46 @@
         </button>
       </div>
 
+      <!-- JJK Cursed Energy 5-Power Bar (bottom-right during human turn) -->
+      <div id="jjk-powers-hud" class="hidden">
+        <span class="power-mode-title jjk" id="jjk-tech-label">LIMITLESS</span>
+        <button class="pwr-toggle jjk-pwr jjk-domain-btn" data-jpower="domain" id="btn-jjk-domain" title="Domain Expansion (Key 1)">
+          <span class="pwr-key">1</span> DOMAIN
+        </button>
+        <button class="pwr-toggle jjk-pwr" data-jpower="skill" id="btn-jjk-skill" title="Cursed Technique (Key 2)">
+          <span class="pwr-key">2</span> SKILL
+        </button>
+        <button class="pwr-toggle jjk-pwr" data-jpower="simple" id="btn-jjk-simple" title="Simple Domain (Key 3)">
+          <span class="pwr-key">3</span> SIMPLE
+        </button>
+        <button class="pwr-toggle jjk-pwr" data-jpower="rct" id="btn-jjk-rct" title="Reverse Cursed Technique (Key 4)">
+          <span class="pwr-key">4</span> RCT
+        </button>
+        <button class="pwr-toggle jjk-pwr" data-jpower="vow" id="btn-jjk-vow" title="Binding Vow (Key 5)">
+          <span class="pwr-key">5</span> VOW
+        </button>
+      </div>
+
+      <!-- Heist 5-Gadget Bar (bottom-right during Heist) -->
+      <div id="heist-gadgets-hud" class="hidden">
+        <span class="power-mode-title heist" id="heist-crew-label">PHANTOM</span>
+        <button class="pwr-toggle heist-pwr" data-hgadget="smoke" id="btn-h-smoke" title="Smoke Eraser Cloud (Key 1)">
+          <span class="pwr-key">1</span> SMOKE
+        </button>
+        <button class="pwr-toggle heist-pwr" data-hgadget="plane" id="btn-h-plane" title="Paper Plane Decoy (Key 2)">
+          <span class="pwr-key">2</span> PLANE
+        </button>
+        <button class="pwr-toggle heist-pwr" data-hgadget="hook" id="btn-h-hook" title="Rubber-Band Yoink (Key 3)">
+          <span class="pwr-key">3</span> YOINK
+        </button>
+        <button class="pwr-toggle heist-pwr" data-hgadget="cough" id="btn-h-cough" title="Fake Cough Frame Rival (Key 4)">
+          <span class="pwr-key">4</span> FRAME
+        </button>
+        <button class="pwr-toggle heist-pwr" data-hgadget="samosa" id="btn-h-samosa" title="Bribe Snitch w/ Samosa (Key 5)">
+          <span class="pwr-key">5</span> BRIBE
+        </button>
+      </div>
+
       <!-- Bottom Control Bar -->
       <div id="control-bar" class="hidden">
         Drag back from your pen (or Arrows + hold Space) • Q/E or Scroll for Spin • Right-Click to cancel • R Restart • F11 Fullscreen
@@ -213,7 +269,7 @@
                 <span class="tab-icon">🎯</span> MULTI <span class="tab-count arena-pill" id="tab-trophy-count">0 🏆</span>
               </button>
               <button class="tab-btn events-tab" data-section="events">
-                <span class="tab-icon">✨</span> EVENTS <span class="tab-count">10</span>
+                <span class="tab-icon">✨</span> EVENTS <span class="tab-count" id="tab-events-count">11</span>
               </button>
             </div>
           </div>
@@ -248,11 +304,16 @@
 
             <div class="menu-grid">
               <div class="menu-section" id="classic-diff-section">
-                <div class="section-label">CPU Level</div>
-                <div class="segmented-row" id="classic-diff-selector">
-                  <button class="seg-btn" data-diff="easy">Easy</button>
-                  <button class="seg-btn active" data-diff="medium">Medium</button>
-                  <button class="seg-btn" data-diff="hard">Hard</button>
+                <div class="section-label">CPU Rank (F → SSS)</div>
+                <div class="rank-strip" id="classic-diff-selector">
+                  <button type="button" class="rank-btn rank-f" data-diff="F" title="F — Clumsy • Direct aim, wide misses">F</button>
+                  <button type="button" class="rank-btn rank-d" data-diff="D" title="D — Novice • Basic aim, weak edge awareness">D</button>
+                  <button type="button" class="rank-btn rank-c" data-diff="C" title="C — Cadet • Edge push & light ±1 spin">C</button>
+                  <button type="button" class="rank-btn rank-b active" data-diff="B" title="B — Rival • Orb hunting & rim safety">B</button>
+                  <button type="button" class="rank-btn rank-a" data-diff="A" title="A — Ace • Curve mastery ±3 & bank plays">A</button>
+                  <button type="button" class="rank-btn rank-s" data-diff="S" title="S — Master • Full ±5 spin & double-KO smart play">S</button>
+                  <button type="button" class="rank-btn rank-ss" data-diff="SS" title="SS — Phantom • Aggressive KO hunts & razor precision">SS</button>
+                  <button type="button" class="rank-btn rank-sss" data-diff="SSS" title="SSS — Godlike • 2-pass micro-refine & near-perfect play">SSS</button>
                 </div>
               </div>
 
@@ -411,9 +472,9 @@
                     <span class="ev-row-icon">🕵️</span>
                     <span class="ev-row-text">
                       <span class="ev-row-title">Last Bench Heist</span>
-                      <span class="ev-row-sub">Teacher Watch • Noise &amp; Strikes</span>
+                      <span class="ev-row-sub">3-Act Capers • 5★ Heat • Yoink</span>
                     </span>
-                    <span class="event-badge heist">NEW</span>
+                    <span class="event-badge heist">2.0</span>
                   </button>
                   <button class="event-row theme-rooftop" data-event="rooftop">
                     <span class="ev-row-icon">🎅</span>
@@ -438,6 +499,14 @@
                       <span class="ev-row-sub">Wave Tilt • Anchor • Cannons</span>
                     </span>
                     <span class="event-badge pirate">NEW</span>
+                  </button>
+                  <button class="event-row theme-jjk" data-event="jjk">
+                    <span class="ev-row-icon">⚡</span>
+                    <span class="ev-row-text">
+                      <span class="ev-row-title">Jujutsu Kaisen</span>
+                      <span class="ev-row-sub">Cursed Pens • Domain Clash</span>
+                    </span>
+                    <span class="event-badge jjk">ANIME</span>
                   </button>
                 </div>
               </div>
@@ -503,14 +572,75 @@
                   </div>
 
                   <div class="setup-row" id="ev-diff-wrap">
-                    <div class="section-label" id="ev-diff-label">CPU Difficulty</div>
-                    <div class="segmented-row" id="ev-diff-selector">
-                      <button class="seg-btn" data-diff="easy">Easy</button>
-                      <button class="seg-btn active" data-diff="medium">Medium</button>
-                      <button class="seg-btn" data-diff="hard">Hard</button>
+                    <div class="section-label" id="ev-diff-label">CPU Rank</div>
+                    <div class="rank-strip" id="ev-diff-selector">
+                      <button type="button" class="rank-btn rank-f" data-diff="F" title="F — Clumsy">F</button>
+                      <button type="button" class="rank-btn rank-d" data-diff="D" title="D — Novice">D</button>
+                      <button type="button" class="rank-btn rank-c" data-diff="C" title="C — Cadet">C</button>
+                      <button type="button" class="rank-btn rank-b active" data-diff="B" title="B — Rival">B</button>
+                      <button type="button" class="rank-btn rank-a" data-diff="A" title="A — Ace">A</button>
+                      <button type="button" class="rank-btn rank-s" data-diff="S" title="S — Master">S</button>
+                      <button type="button" class="rank-btn rank-ss" data-diff="SS" title="SS — Phantom">SS</button>
+                      <button type="button" class="rank-btn rank-sss" data-diff="SSS" title="SSS — Godlike">SSS</button>
                     </div>
                   </div>
 
+                  <div class="setup-row heist-full-row hidden" id="ev-heist-wrap">
+                    <div class="heist-builder">
+                      <div class="jjk-build-row">
+                        <span class="section-label">Heist Crew Role <em id="heist-vault-coins" class="heist-vault-badge">₹0 VAULT</em></span>
+                        <div class="jjk-chip-grid heist-crews-grid" id="ev-heist-crew-selector"></div>
+                      </div>
+                      <div class="jjk-build-split">
+                        <div class="jjk-build-row">
+                          <span class="section-label">Location</span>
+                          <div class="segmented-row compact" id="ev-heist-loc-selector">
+                            <button type="button" class="seg-btn active" data-hloc="math_lab">Math Lab</button>
+                            <button type="button" class="seg-btn" data-hloc="office">Office</button>
+                            <button type="button" class="seg-btn" data-hloc="truck">Truck</button>
+                          </div>
+                        </div>
+                        <div class="jjk-build-row">
+                          <span class="section-label">Format</span>
+                          <div class="segmented-row compact" id="ev-heist-mode-selector">
+                            <button type="button" class="seg-btn active" data-hmode="cpu">Solo Heist</button>
+                            <button type="button" class="seg-btn" data-hmode="p2">2P Sabotage</button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="setup-row jjk-full-row hidden" id="ev-jjk-wrap">
+                    <div class="jjk-builder">
+                      <div class="jjk-build-row">
+                        <span class="section-label">Cursed Pen</span>
+                        <div class="jjk-chip-grid jjk-pens-grid" id="ev-jjk-pen-selector"></div>
+                      </div>
+                      <div class="jjk-build-row">
+                        <span class="section-label">Cursed Energy Technique</span>
+                        <div class="jjk-chip-grid jjk-techs-grid" id="ev-jjk-tech-selector"></div>
+                      </div>
+                      <div class="jjk-build-split">
+                        <div class="jjk-build-row">
+                          <span class="section-label">Arena</span>
+                          <div class="segmented-row compact" id="ev-jjk-arena-selector">
+                            <button type="button" class="seg-btn" data-jjk-arena="jujutsu_high">High</button>
+                            <button type="button" class="seg-btn active" data-jjk-arena="shibuya">Shibuya</button>
+                            <button type="button" class="seg-btn" data-jjk-arena="shinjuku">Shinjuku</button>
+                          </div>
+                        </div>
+                        <div class="jjk-build-row">
+                          <span class="section-label">Curses</span>
+                          <div class="segmented-row compact" id="ev-jjk-intensity-selector">
+                            <button type="button" class="seg-btn" data-jjk-int="grade2">G2</button>
+                            <button type="button" class="seg-btn active" data-jjk-int="swarm">Swarm</button>
+                            <button type="button" class="seg-btn" data-jjk-int="cataclysm">Spec.</button>
+                            <button type="button" class="seg-btn" data-jjk-int="gauntlet">20F</button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                   <div class="setup-row" id="ev-rounds-wrap">
                     <div class="section-label" id="ev-rounds-label">Match Length (First To)</div>
                     <div class="segmented-row" id="ev-rounds-selector">
@@ -560,12 +690,16 @@
             </div>
 
             <div class="ts-section ts-full" id="ts-cpu-level-wrap">
-              <div class="ts-label">Training CPU Level (4 Levels)</div>
-              <div class="ts-seg" id="ts-cpu-level">
-                <button type="button" class="ts-btn active" data-ts-level="beginner">1. Beginner</button>
-                <button type="button" class="ts-btn" data-ts-level="intermediate">2. Intermediate</button>
-                <button type="button" class="ts-btn" data-ts-level="hard">3. Hard</button>
-                <button type="button" class="ts-btn nightmare" data-ts-level="nightmare">4. Nightmare</button>
+              <div class="ts-label">Training CPU Rank (F → SSS)</div>
+              <div class="rank-strip wide" id="ts-cpu-level">
+                <button type="button" class="rank-btn ts-btn rank-f" data-ts-level="F" title="F — Clumsy">F</button>
+                <button type="button" class="rank-btn ts-btn rank-d" data-ts-level="D" title="D — Novice">D</button>
+                <button type="button" class="rank-btn ts-btn rank-c" data-ts-level="C" title="C — Cadet">C</button>
+                <button type="button" class="rank-btn ts-btn rank-b active" data-ts-level="B" title="B — Rival">B</button>
+                <button type="button" class="rank-btn ts-btn rank-a" data-ts-level="A" title="A — Ace">A</button>
+                <button type="button" class="rank-btn ts-btn rank-s" data-ts-level="S" title="S — Master">S</button>
+                <button type="button" class="rank-btn ts-btn rank-ss" data-ts-level="SS" title="SS — Phantom">SS</button>
+                <button type="button" class="rank-btn ts-btn rank-sss" data-ts-level="SSS" title="SSS — Godlike">SSS</button>
               </div>
             </div>
 
@@ -610,7 +744,7 @@
               <span class="gd-badge">GUIDE</span>
               <div>
                 <h2 class="gd-title">Pen Fight Dashboard</h2>
-                <p class="gd-sub">Complete manual for controls, scoring, ranked Arena &amp; all 10 events</p>
+                <p class="gd-sub">Complete manual for controls, scoring, ranked Arena &amp; all 11 events</p>
               </div>
             </div>
             <button id="btn-close-howto" class="gd-close-btn" title="Close (Esc)" aria-label="Close">✕</button>
@@ -620,14 +754,14 @@
             <button type="button" class="gd-tab active" data-gd-tab="controls">Controls</button>
             <button type="button" class="gd-tab" data-gd-tab="scoring">Rules &amp; Scoring</button>
             <button type="button" class="gd-tab" data-gd-tab="modes">Classic &amp; Arena</button>
-            <button type="button" class="gd-tab" data-gd-tab="events">All 10 Events</button>
+            <button type="button" class="gd-tab" data-gd-tab="events">All 11 Events</button>
           </div>
 
           <div class="gd-body">
             <!-- TAB 1: CONTROLS -->
             <div class="gd-pane active" data-gd-pane="controls">
               <div class="gd-kpi-row">
-                <div class="gd-kpi"><strong>10</strong><span>Special Events</span></div>
+                <div class="gd-kpi"><strong>11</strong><span>Special Events</span></div>
                 <div class="gd-kpi"><strong>6</strong><span>Ranked Arenas</span></div>
                 <div class="gd-kpi"><strong>11</strong><span>Arena Badges</span></div>
                 <div class="gd-kpi"><strong>1–5P</strong><span>Max Players</span></div>
@@ -708,7 +842,7 @@
               </div>
             </div>
 
-            <!-- TAB 4: ALL 10 EVENTS -->
+            <!-- TAB 4: ALL 11 EVENTS -->
             <div class="gd-pane" data-gd-pane="events">
               <div class="gd-events-grid">
                 <div class="gd-ev"><span>❄️</span><div><strong>Interstellar Ice</strong><small><b>Play:</b> Low-friction ice with crystal bumpers &amp; Solar Wind.</small><small class="gd-tip"><b>Tip:</b> Fracture thin ice early to trap rivals near the abyss.</small></div></div>
@@ -717,10 +851,11 @@
                 <div class="gd-ev"><span>🌋</span><div><strong>Shrinking Lava</strong><small><b>Play:</b> Borders melt every turn; watch Magma Geysers.</small><small class="gd-tip"><b>Tip:</b> Bank shots off Basalt Pillars to bounce rivals into lava.</small></div></div>
                 <div class="gd-ev"><span>🛡️</span><div><strong>Titan Boss</strong><small><b>Play:</b> 1–3P Co-Op vs 3-plate Boss using [1–5] powers.</small><small class="gd-tip"><b>Tip:</b> Smash the golden Weak-Point Core for +1 bonus power.</small></div></div>
                 <div class="gd-ev"><span>⚽</span><div><strong>Pen Football</strong><small><b>Play:</b> 1v1–2v2 flick football; first to goal target wins.</small><small class="gd-tip"><b>Tip:</b> Build 3 touches for a curving Super Strike through defenders.</small></div></div>
-                <div class="gd-ev"><span>🕵️</span><div><strong>Last Bench Heist</strong><small><b>Play:</b> Quiet shots while Teacher watches; 3 strikes = out.</small><small class="gd-tip"><b>Tip:</b> Soft taps when watched force the rival into loud mistakes.</small></div></div>
+                <div class="gd-ev"><span>🕵️</span><div><strong>Last Bench Heist 2.0</strong><small><b>Play:</b> 3-Act briefcase crack, exam paper steal, 5★ heat &amp; window escape.</small><small class="gd-tip"><b>Tip:</b> Hit [Space] mid-slide to Freeze/Parry dusters &amp; [1–5] for gadgets.</small></div></div>
                 <div class="gd-ev"><span>🎅</span><div><strong>Santa's Rooftop</strong><small><b>Play:</b> 3-Act adventure with wind, gifts &amp; chimney warps.</small><small class="gd-tip"><b>Tip:</b> Pop gifts near the center and ride gusts into the Boss.</small></div></div>
                 <div class="gd-ev"><span>🎨</span><div><strong>Paint Tank</strong><small><b>Play:</b> 3-Act Round vs Flat brushes; open-top KO after flick 2.</small><small class="gd-tip"><b>Tip:</b> Chain 3 Paint Mixes to trigger a launching Chroma Geyser.</small></div></div>
                 <div class="gd-ev"><span>🏴‍☠️</span><div><strong>Corsair's Galleon</strong><small><b>Play:</b> Curved hyperbola deck, wave tilt, cannons &amp; Kraken.</small><small class="gd-tip"><b>Tip:</b> Latch the iron Anchor on big waves and grab Rope Coins.</small></div></div>
+                <div class="gd-ev"><span>⚡</span><div><strong>Jujutsu Kaisen</strong><small><b>Play:</b> 6 Cursed Pens, 8 Techniques, Black Flash &amp; Domain Clash.</small><small class="gd-tip"><b>Tip:</b> Hit [1] at 100% CE to expand your Domain or clash rivals.</small></div></div>
               </div>
             </div>
           </div>
@@ -794,11 +929,14 @@
   <script defer src="src/render/floors.js"></script>
   <script defer src="src/render/desks.js"></script>
   <script defer src="src/render/entities.js"></script>
+  <script defer src="src/render/jjk-render.js"></script>
+  <script defer src="src/render/heist-render.js"></script>
   <script defer src="src/render/renderer.js"></script>
   <script defer src="src/modes/heist.js"></script>
   <script defer src="src/modes/rooftop.js"></script>
   <script defer src="src/modes/painttank.js"></script>
   <script defer src="src/modes/pirates.js"></script>
+  <script defer src="src/modes/jjk.js"></script>
   <script defer src="src/modes/training.js"></script>
   <script defer src="src/app/state.js"></script>
   <script defer src="src/app/helpers.js"></script>

@@ -7,7 +7,7 @@
 
   const PenFight = (global.PenFight = global.PenFight || {});
   const App = (PenFight.App = PenFight.App || {});
-  const { Physics, Audio, Renderer, Heist, Rooftop, PaintTank, Pirates, Training } = PenFight;
+  const { Physics, Audio, Renderer, Heist, Rooftop, PaintTank, Pirates, JJK, Training } = PenFight;
 
   // ---------------- ROUND & MATCH SETUP ----------------
 
@@ -62,6 +62,10 @@
         (pr && pr.cannonTelegraph ? "  •  CANNON INCOMING!" : "");
       return;
     }
+    if (App.isJjkMode() && JJK) {
+      App.els.eventMeterEl.classList.add("hidden");
+      return;
+    }
     if (App.isBlackHoleMode()) {
       const desk = Physics.DESK;
       App.state.blackHole = {
@@ -103,6 +107,20 @@
         { x: bDesk.right - bDesk.width * 0.34, y: bDesk.cy - 58, r: 34, stage: 0, cooldown: 0 }
       ];
       App.state.batch1.solarWind = { angle: 0, label: "E", active: false };
+    } else if (App.isJjkMode() && JJK) {
+      const js = JJK.getSnapshot();
+      App.els.gameoverCard.classList.remove("hell-victory");
+      winnerBadgeEl.textContent = "JUJUTSU KAISEN";
+      winnerTitleEl.textContent = winnerIdx === 0 ? "CURSED VICTORY!" : "EXORCIZED!";
+      winnerTitleEl.style.color = winnerIdx === 0 ? "#ef4444" : "#c084fc";
+      finalScoreEl.textContent = (App.state.scores[0] || 0) + " – " + (App.state.scores[1] || 0);
+      stat1Label.textContent = "Black Flashes";
+      stat2Label.textContent = "Curses Slain";
+      stat3Label.textContent = "Fingers Eaten";
+      statHitEl.textContent = String(js ? js.totalBlackFlashes : 0);
+      statTurnsEl.textContent = String(js ? js.totalCursesSlain : 0);
+      statReplaysEl.textContent = String(js ? js.fighters[0].fingers : 0);
+      Audio.playMatchWin();
     } else if (App.isFootballMode()) {
       App.state.batch1.footPads = [
         { x: bDesk.cx, y: bDesk.top + 54, w: 150, h: 28, dir: 1 },
@@ -550,7 +568,7 @@
       App.state.ballIdleTurns = 0;
       App.state.activeIdx = App.nextFootballPen(App.state.footballKickoff);
     } else if (App.isHeistMode() && Heist) {
-      Heist.resetRound();
+      Heist.resetRound(App.getActiveDesk());
       App.state.activeIdx = 0;
     } else if (App.isRooftopMode() && Rooftop) {
       Rooftop.setupAct(App.getActiveDesk(), App.state.roundNum > 1 || !!App.state.rooftopKeepStats);
@@ -563,6 +581,22 @@
       App.state.activeIdx = App.isPaintTankAdventure() ? 0 : App.state.startingIdx;
     } else if (App.isPiratesMode() && Pirates) {
       Pirates.reset(App.getActiveDesk());
+      App.state.activeIdx = App.state.startingIdx;
+    } else if (App.isJjkMode() && JJK) {
+      JJK.reset(App.getActiveDesk(), {
+        p1Pen: App.settings.jjkPen,
+        p1Tech: App.settings.jjkTech,
+        arena: App.settings.jjkArena,
+        intensity: App.settings.jjkIntensity
+      });
+      // Apply cursed pen mass scale to both pens!
+      const jSnap = JJK.getSnapshot();
+      if (jSnap) {
+        for (let i = 0; i < Math.min(2, App.state.pens.length); i++) {
+          const pDef = jSnap.fighters[i].pen;
+          Physics.setPenScale(App.state.pens[i], 1, 1, pDef.massMult);
+        }
+      }
       App.state.activeIdx = App.state.startingIdx;
     } else if (App.isTrainingMode() && Training) {
       Training.reset(App.settings.trainingOptions || App.settings.trainingDrill || "spin", App.getActiveDesk());
@@ -578,6 +612,8 @@
       App.state.activeIdx = App.isHellMode() || App.isTitanMode() ? 0 : App.state.startingIdx;
     }
     if (Audio && Audio.setPirateBgm) Audio.setPirateBgm(App.isPiratesMode());
+    if (Audio && Audio.setJjkBgm) Audio.setJjkBgm(App.isJjkMode(), false);
+    if (Audio && Audio.setHeistBgm) Audio.setHeistBgm(App.isHeistMode(), 1);
     App.resetAimInputs();
     App.updateHud();
   }
@@ -594,7 +630,13 @@
     App.state.arenaSpinKo = false;
     App.state.rooftopRetryAct = false;
     App.state.rooftopKeepStats = false;
-    if (App.isHeistMode() && Heist) Heist.resetMatch();
+    if (App.isHeistMode() && Heist) {
+      Heist.resetMatch({
+        crewId: App.settings.heistCrew,
+        locationId: App.settings.heistLocation,
+        mode2p: App.settings.heistMode === "p2"
+      }, App.getActiveDesk());
+    }
     if (App.isRooftopMode() && Rooftop) {
       const startAct = typeof App.state.rooftopStartAct === "number" ? App.state.rooftopStartAct : 0;
       App.state.rooftopStartAct = null;
@@ -656,6 +698,8 @@
     const hg = document.getElementById("btn-hud-guides");
     if (hg) hg.classList.add("hidden");
     if (Audio && Audio.setPirateBgm) Audio.setPirateBgm(false);
+    if (Audio && Audio.setJjkBgm) Audio.setJjkBgm(false, false);
+    if (Audio && Audio.setHeistBgm) Audio.setHeistBgm(false, 1);
     App.state.screen = "menu";
     App.els.hudEl.classList.add("hidden");
     App.els.aimHudEl.classList.add("hidden");
@@ -666,7 +710,10 @@
     App.els.powerModeHudEl.classList.add("hidden");
     App.els.titanPowersHudEl.classList.add("hidden");
     if (App.els.heistHudEl) App.els.heistHudEl.classList.add("hidden");
+    if (App.els.heistGadgetsHudEl) App.els.heistGadgetsHudEl.classList.add("hidden");
     if (App.els.rooftopHudEl) App.els.rooftopHudEl.classList.add("hidden");
+    if (App.els.jjkHudEl) App.els.jjkHudEl.classList.add("hidden");
+    if (App.els.jjkPowersHudEl) App.els.jjkPowersHudEl.classList.add("hidden");
     App.els.controlBarEl.classList.add("hidden");
     App.els.pauseOverlay.classList.add("hidden");
     App.els.gameoverOverlay.classList.add("hidden");
@@ -705,6 +752,10 @@
 
   function finishMatch(winnerIdx) {
     App.state.screen = "gameover";
+    if (winnerIdx === 0 && (App.getActiveMode() === "cpu" || App.isHellMode() || App.isTitanMode()) && App.markRankBeaten) {
+      App.markRankBeaten(App.getActiveDifficulty());
+      if (App.syncBeatenRanks) App.syncBeatenRanks();
+    }
     App.state.mouseDrag.active = false;
     App.state.mouseDrag.power = 0;
     App.activePointerId = null;
@@ -713,7 +764,10 @@
     App.els.powerModeHudEl.classList.add("hidden");
     App.els.titanPowersHudEl.classList.add("hidden");
     if (App.els.heistHudEl) App.els.heistHudEl.classList.add("hidden");
+    if (App.els.heistGadgetsHudEl) App.els.heistGadgetsHudEl.classList.add("hidden");
     if (App.els.rooftopHudEl) App.els.rooftopHudEl.classList.add("hidden");
+    if (App.els.jjkHudEl) App.els.jjkHudEl.classList.add("hidden");
+    if (App.els.jjkPowersHudEl) App.els.jjkPowersHudEl.classList.add("hidden");
     App.els.controlBarEl.classList.add("hidden");
     App.dismissFirstHint();
     App.els.arenaResultBannerEl.classList.add("hidden");
@@ -776,22 +830,24 @@
     } else if (App.isHeistMode() && Heist) {
       const h = Heist.getSnapshot();
       App.els.gameoverCard.classList.remove("hell-victory");
-      winnerBadgeEl.textContent = "LAST BENCH HEIST • STAGE " + h.stageId;
+      winnerBadgeEl.textContent = "OPERATION EXAM PAPER • " + h.location.short.toUpperCase();
       if (winnerIdx === 0) {
-        winnerTitleEl.textContent = h.outcomeReason === "cpu_strikes" ? "Rival Caught 3x! Cleared!" : "Stage Cleared!";
+        winnerTitleEl.textContent =
+          h.outcomeReason === "escaped" ? "HEIST ESCAPE! +₹" + h.cashEarned :
+          h.outcomeReason === "cpu_strikes" ? "Rival Expelled 3×!" : "Back-Bench Victory!";
         winnerTitleEl.style.color = "#047857";
-        finalScoreEl.textContent = "Strikes: You " + h.strikes[0] + "/3 • CPU " + h.strikes[1] + "/3";
+        finalScoreEl.textContent = "Vault ₹" + h.vault.coins + " • " + h.parries + " Parries • " + h.closeCalls + " Ice Cold";
       } else {
-        winnerTitleEl.textContent = h.outcomeReason === "player_strikes" ? "Pen in the Drawer!" : "Bench Rival Wins!";
+        winnerTitleEl.textContent = h.outcomeReason === "bell_timeout" ? "LOCKED IN! FINAL BELL" : "BUSTED! DETENTION!";
         winnerTitleEl.style.color = "#b91c1c";
-        finalScoreEl.textContent = "Caught " + h.timesCaughtPlayer + "x • Strikes " + h.strikes[0] + "/3";
+        finalScoreEl.textContent = (h.crimes.length ? h.crimes.slice(0, 2).join(" • ") : "Caught " + h.timesCaughtPlayer + "×");
       }
-      stat1Label.textContent = "Peak Noise";
-      stat2Label.textContent = "You Caught";
-      stat3Label.textContent = "Total Turns";
-      statHitEl.textContent = h.maxNoiseReached + "/100";
-      statTurnsEl.textContent = String(h.timesCaughtPlayer);
-      statReplaysEl.textContent = String(App.state.stats.turns);
+      stat1Label.textContent = "Cash Earned";
+      stat2Label.textContent = "Parries";
+      stat3Label.textContent = "Peak Heat";
+      statHitEl.textContent = "₹" + h.cashEarned;
+      statTurnsEl.textContent = String(h.parries);
+      statReplaysEl.textContent = "★" + h.stars + " (" + h.maxNoiseReached + ")";
       Audio.playMatchWin();
     } else if (App.isRooftopMode() && Rooftop) {
       const r = Rooftop.getSnapshot();
@@ -857,6 +913,20 @@
       statHitEl.textContent = String(pt ? pt.totalMixes : 0);
       statTurnsEl.textContent = String(pt ? pt.totalCapsules : 0);
       statReplaysEl.textContent = (pt ? pt.totalPeakHeight : 0) + "px";
+      Audio.playMatchWin();
+    } else if (App.isJjkMode() && JJK) {
+      const js = JJK.getSnapshot();
+      App.els.gameoverCard.classList.remove("hell-victory");
+      winnerBadgeEl.textContent = "JUJUTSU KAISEN";
+      winnerTitleEl.textContent = winnerIdx === 0 ? "CURSED VICTORY!" : "EXORCIZED!";
+      winnerTitleEl.style.color = winnerIdx === 0 ? "#ef4444" : "#c084fc";
+      finalScoreEl.textContent = (App.state.scores[0] || 0) + " – " + (App.state.scores[1] || 0);
+      stat1Label.textContent = "Black Flashes";
+      stat2Label.textContent = "Curses Slain";
+      stat3Label.textContent = "Fingers Eaten";
+      statHitEl.textContent = String(js ? js.totalBlackFlashes : 0);
+      statTurnsEl.textContent = String(js ? js.totalCursesSlain : 0);
+      statReplaysEl.textContent = String(js ? js.fighters[0].fingers : 0);
       Audio.playMatchWin();
     } else if (App.isFootballMode()) {
       App.els.gameoverCard.classList.remove("hell-victory");

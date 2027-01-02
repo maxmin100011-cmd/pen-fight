@@ -7,7 +7,7 @@
 
   const PenFight = (global.PenFight = global.PenFight || {});
   const App = (PenFight.App = PenFight.App || {});
-  const { Physics, Audio, Heist, Training } = PenFight;
+  const { Physics, Audio, Heist, Rooftop, JJK, Training } = PenFight;
 
   // ---------------- INPUT & FLICK EXECUTION ----------------
 
@@ -52,6 +52,61 @@
     App.state.titanSelectedPower = App.state.titanSelectedPower === powerKey ? null : powerKey;
     Audio.playUiClick();
     App.syncTitanPowerButtons();
+  }
+
+  function triggerHeistGadget(key) {
+    if (!App.isHeistMode() || !Heist || !App.isHumanTurn()) return;
+    const slot = App.state.activeIdx === 1 ? 1 : 0;
+    const res = Heist.useGadget(slot, key, App.state.pens, App.getActiveDesk());
+    if (res) {
+      const p = App.state.pens[slot];
+      App.particles.spawnCallout(p ? p.x : App.WIDTH * 0.5, p ? p.y - 34 : App.HEIGHT * 0.3, res.text, res.color);
+      App.triggerShake(6);
+      const hs = Heist.drainSounds();
+      for (let i = 0; i < hs.length; i++) if (Audio.playHeistEvent) Audio.playHeistEvent(hs[i].type);
+      App.updateHeistHud();
+    }
+  }
+
+  function triggerJjkPower(powerKey) {
+    if (!App.isJjkMode() || !JJK || !App.isHumanTurn()) return;
+    const slot = App.state.activeIdx;
+    const desk = App.getActiveDesk();
+    const pens = App.state.pens;
+    const aimAngle = App.state.mouseDrag.active ? App.state.mouseDrag.angle : App.state.kbd.angle;
+    if (powerKey === "domain") {
+      const res = JJK.activateDomain(slot, desk, pens);
+      if (res) {
+        App.triggerShake(14);
+        App.particles.spawnCallout(App.WIDTH * 0.5, App.HEIGHT * 0.25, res.text, res.tech.color);
+        if (Audio.setJjkBgm) Audio.setJjkBgm(true, res.tech.id === "hakari");
+      }
+    } else if (powerKey === "skill") {
+      const res = JJK.activateSkill(slot, desk, pens, aimAngle);
+      if (res) {
+        App.triggerShake(8);
+        App.particles.spawnCallout(pens[slot].x, pens[slot].y - 34, res.callout, res.tech.color);
+      }
+    } else if (powerKey === "simple") {
+      if (JJK.activateSimpleDomain(slot, pens)) {
+        App.particles.spawnCallout(pens[slot].x, pens[slot].y - 34, "SIMPLE DOMAIN!", "#7dd3fc");
+      }
+    } else if (powerKey === "rct") {
+      if (JJK.activateRct(slot)) {
+        App.particles.spawnCallout(pens[slot].x, pens[slot].y - 34, "RCT ARMED!", "#fef08a");
+      }
+    } else if (powerKey === "vow") {
+      const vow = JJK.activateBindingVow(slot);
+      if (vow) {
+        App.triggerShake(7);
+        App.particles.spawnCallout(pens[slot].x, pens[slot].y - 38, "VOW: " + vow.short + "!", "#fde047");
+      }
+    }
+    const sounds = JJK.drainSounds();
+    for (let i = 0; i < sounds.length; i++) {
+      if (Audio.playJjkEvent) Audio.playJjkEvent(sounds[i].type, sounds[i].data);
+    }
+    App.updateHud();
   }
 
   function getActiveTurnSeconds() {
@@ -139,7 +194,19 @@
     }
 
     const wasFrozen = pen.frozenTurns > 0;
-    Physics.applyFlick(pen, angle, power, spinLevel);
+    let launchPower = power;
+    let launchSpin = spinLevel;
+    if (App.isJjkMode() && JJK) {
+      const jSnap = JJK.getSnapshot();
+      const f = jSnap && jSnap.fighters[App.state.activeIdx];
+      if (f) {
+        launchPower = Math.min(1.45, power * f.pen.powerMult * (f.activeVow === "overtime" ? 1.55 : 1) * (f.feverTurns > 0 ? 1.28 : 1));
+        launchSpin = Math.round(Math.max(-5, Math.min(5, spinLevel * f.pen.spinMult * (f.spinInvertedTurns > 0 ? -1 : 1))));
+        if (f.activeVow === "overtime") { launchSpin = 0; }
+        App.state.jjkLastLaunchPower = launchPower;
+      }
+    }
+    Physics.applyFlick(pen, angle, launchPower, launchSpin);
     if (App.isTrainingMode() && Training) {
       Training.onShotLaunched(pen, power, spinLevel, angle);
     }
@@ -238,6 +305,44 @@
   function bindInputEvents() {
     App.els.canvas.addEventListener("pointerdown", (ev) => {
       Audio.unlock();
+      if (App.isJjkMode() && JJK) {
+        const js = JJK.getSnapshot();
+        if (js && js.introTimer > 0) {
+          JJK.skipIntro();
+          return;
+        }
+        if (js && js.blackFlashWindow && !js.blackFlashWindow.resolved) {
+          const bf = JJK.attemptBlackFlashInput(App.state.pens);
+          if (bf && bf.success) {
+            App.triggerShake(16);
+            App.triggerSlowMo(bf.x, bf.y);
+            App.particles.spawnCallout(bf.x, bf.y - 44, "BLACK FLASH! ×" + bf.zoneStacks, "#ef4444");
+          }
+          const sounds = JJK.drainSounds();
+          for (let i = 0; i < sounds.length; i++) if (Audio.playJjkEvent) Audio.playJjkEvent(sounds[i].type);
+          return;
+        }
+      }
+      if (App.isHeistMode() && Heist) {
+        const hs = Heist.getSnapshot();
+        if (hs && hs.blueprintIntro > 0) {
+          Heist.skipIntro();
+          return;
+        }
+        if (App.state.turnPhase === "simulating" || (hs && hs.qte && !hs.qte.resolved)) {
+          const cl = Heist.tryClutchAction(App.state.pens, 0, App.getActiveDesk());
+          if (cl) {
+            App.triggerShake(cl.kind === "parry" ? 12 : 7);
+            if (cl.kind === "parry" || cl.kind === "ice_cold") {
+              App.triggerSlowMo(App.state.pens[0].x, App.state.pens[0].y);
+            }
+            App.particles.spawnCallout(App.state.pens[0].x, App.state.pens[0].y - 34, cl.text, cl.color);
+            const hSnd = Heist.drainSounds();
+            for (let i = 0; i < hSnd.length; i++) if (Audio.playHeistEvent) Audio.playHeistEvent(hSnd[i].type);
+            return;
+          }
+        }
+      }
       if (!App.isHumanTurn()) return;
 
       if (ev.pointerType === "mouse" && ev.button === 2) {
@@ -373,20 +478,74 @@
 
       App.state.kbd.keys[ev.code] = true;
 
+      if (App.isJjkMode() && JJK) {
+        const js = JJK.getSnapshot();
+        if (js && js.introTimer > 0 && (ev.code === "Space" || ev.code === "Enter")) {
+          ev.preventDefault();
+          JJK.skipIntro();
+          return;
+        }
+        if (js && js.blackFlashWindow && !js.blackFlashWindow.resolved && ev.code === "Space") {
+          ev.preventDefault();
+          const bf = JJK.attemptBlackFlashInput(App.state.pens);
+          if (bf && bf.success) {
+            App.triggerShake(16);
+            App.triggerSlowMo(bf.x, bf.y);
+            App.particles.spawnCallout(bf.x, bf.y - 44, "BLACK FLASH! ×" + bf.zoneStacks, "#ef4444");
+          }
+          const sounds = JJK.drainSounds();
+          for (let i = 0; i < sounds.length; i++) if (Audio.playJjkEvent) Audio.playJjkEvent(sounds[i].type);
+          return;
+        }
+      }
+
+      if (App.isHeistMode() && Heist) {
+        const hs = Heist.getSnapshot();
+        if (hs && hs.blueprintIntro > 0 && (ev.code === "Space" || ev.code === "Enter")) {
+          ev.preventDefault();
+          Heist.skipIntro();
+          return;
+        }
+        if (ev.code === "Space" && (App.state.turnPhase === "simulating" || (hs && hs.qte && !hs.qte.resolved))) {
+          ev.preventDefault();
+          const cl = Heist.tryClutchAction(App.state.pens, 0, App.getActiveDesk());
+          if (cl) {
+            App.triggerShake(cl.kind === "parry" ? 12 : 7);
+            if (cl.kind === "parry" || cl.kind === "ice_cold") {
+              App.triggerSlowMo(App.state.pens[0].x, App.state.pens[0].y);
+            }
+            App.particles.spawnCallout(App.state.pens[0].x, App.state.pens[0].y - 34, cl.text, cl.color);
+            const hSnd = Heist.drainSounds();
+            for (let i = 0; i < hSnd.length; i++) if (Audio.playHeistEvent) Audio.playHeistEvent(hSnd[i].type);
+            return;
+          }
+        }
+      }
+
       if (!App.isHumanTurn()) return;
 
       if (ev.code === "Digit1" || ev.code === "Numpad1") {
-        if (App.isTitanMode()) App.selectTitanPower("heavy");
+        if (App.isHeistMode()) App.triggerHeistGadget("smoke");
+        else if (App.isJjkMode()) App.triggerJjkPower("domain");
+        else if (App.isTitanMode()) App.selectTitanPower("heavy");
         else App.toggleHeavyMode();
       } else if (ev.code === "Digit2" || ev.code === "Numpad2") {
-        if (App.isTitanMode()) App.selectTitanPower("long");
+        if (App.isHeistMode()) App.triggerHeistGadget("plane");
+        else if (App.isJjkMode()) App.triggerJjkPower("skill");
+        else if (App.isTitanMode()) App.selectTitanPower("long");
         else App.toggleBoostMode();
       } else if (ev.code === "Digit3" || ev.code === "Numpad3") {
-        App.selectTitanPower("boost");
+        if (App.isHeistMode()) App.triggerHeistGadget("hook");
+        else if (App.isJjkMode()) App.triggerJjkPower("simple");
+        else App.selectTitanPower("boost");
       } else if (ev.code === "Digit4" || ev.code === "Numpad4") {
-        App.selectTitanPower("breaker");
+        if (App.isHeistMode()) App.triggerHeistGadget("cough");
+        else if (App.isJjkMode()) App.triggerJjkPower("rct");
+        else App.selectTitanPower("breaker");
       } else if (ev.code === "Digit5" || ev.code === "Numpad5") {
-        App.selectTitanPower("shield");
+        if (App.isHeistMode()) App.triggerHeistGadget("samosa");
+        else if (App.isJjkMode()) App.triggerJjkPower("vow");
+        else App.selectTitanPower("shield");
       } else if (ev.code === "KeyQ") {
         App.adjustSpin(-1);
       } else if (ev.code === "KeyE") {
@@ -430,6 +589,8 @@
   App.toggleHeavyMode = toggleHeavyMode;
   App.toggleBoostMode = toggleBoostMode;
   App.selectTitanPower = selectTitanPower;
+  App.triggerHeistGadget = triggerHeistGadget;
+  App.triggerJjkPower = triggerJjkPower;
   App.getActiveTurnSeconds = getActiveTurnSeconds;
   App.isTurnTimed = isTurnTimed;
   App.expireTurn = expireTurn;

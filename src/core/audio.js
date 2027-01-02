@@ -27,6 +27,14 @@
   let pirateBgmActive = false;
   let pirateTimer = null;
   let pirateStep = 0;
+  let jjkBgmActive = false;
+  let jjkFever = false;
+  let jjkTimer = null;
+  let jjkStep = 0;
+  let heistBgmActive = false;
+  let heistStars = 1;
+  let heistTimer = null;
+  let heistStep = 0;
 
   function safeReadBool(key, fallback) {
     try {
@@ -927,6 +935,313 @@
     }
   }
 
+  function playJjkEvent(type) {
+    if (sfxMuted) return;
+    const c = ensureContext();
+    if (!c || !sfxGain) return;
+    const now = c.currentTime;
+
+    const tone = (freq, endFreq, dur, kind, gainVal, delay) => {
+      const t0 = now + (delay || 0);
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = kind || "sine";
+      osc.frequency.setValueAtTime(freq, t0);
+      if (endFreq && endFreq !== freq) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t0 + dur);
+      }
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(gainVal || 0.2, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+      osc.connect(g);
+      g.connect(sfxGain);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
+    };
+
+    const noise = (dur, filterFreq, q, gainVal, delay) => {
+      if (!noiseBuffer) return;
+      const t0 = now + (delay || 0);
+      const src = c.createBufferSource();
+      src.buffer = noiseBuffer;
+      const f = c.createBiquadFilter();
+      f.type = "bandpass";
+      f.frequency.setValueAtTime(filterFreq || 1200, t0);
+      f.Q.setValueAtTime(q || 1.2, t0);
+      const g = c.createGain();
+      g.gain.setValueAtTime(gainVal || 0.25, t0);
+      g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+      src.connect(f);
+      f.connect(g);
+      g.connect(sfxGain);
+      src.start(t0);
+      src.stop(t0 + dur + 0.02);
+    };
+
+    if (type === "black_flash") {
+      tone(140, 32, 0.36, "sawtooth", 0.36, 0);
+      noise(0.14, 2400, 1.8, 0.38, 0.02);
+      tone(880, 110, 0.22, "square", 0.16, 0.01);
+      tone(1320, 660, 0.28, "triangle", 0.14, 0.05);
+    } else if (type === "domain_expand") {
+      tone(110, 55, 0.85, "sawtooth", 0.26, 0);
+      tone(220, 220, 0.9, "triangle", 0.22, 0.04);
+      tone(330, 165, 0.75, "sine", 0.2, 0.08);
+      noise(0.45, 700, 0.9, 0.22, 0.02);
+    } else if (type === "domain_clash") {
+      tone(190, 90, 0.65, "sawtooth", 0.28, 0);
+      tone(285, 140, 0.65, "square", 0.18, 0.02);
+      noise(0.4, 1800, 2.2, 0.3, 0.03);
+    } else if (type === "domain_shatter") {
+      noise(0.32, 3400, 2.4, 0.36, 0);
+      tone(620, 88, 0.4, "sawtooth", 0.25, 0);
+      tone(1440, 520, 0.24, "triangle", 0.18, 0.04);
+    } else if (type === "hollow_purple") {
+      tone(180, 680, 0.28, "sine", 0.24, 0);
+      tone(95, 28, 0.7, "sawtooth", 0.36, 0.26);
+      noise(0.5, 920, 0.8, 0.34, 0.28);
+    } else if (type === "slash") {
+      noise(0.14, 3200, 2.6, 0.3, 0);
+      tone(1200, 190, 0.13, "sawtooth", 0.16, 0);
+    } else if (type === "fuga") {
+      tone(130, 46, 0.55, "sawtooth", 0.32, 0);
+      noise(0.48, 650, 0.6, 0.36, 0);
+    } else if (type === "blue_orb") {
+      tone(420, 140, 0.32, "sine", 0.22, 0);
+      tone(840, 280, 0.25, "triangle", 0.12, 0.02);
+    } else if (type === "red_orb") {
+      tone(220, 680, 0.28, "sawtooth", 0.22, 0);
+      noise(0.16, 1500, 1.4, 0.22, 0.04);
+    } else if (type === "curse_ignite") {
+      tone(150, 310, 0.28, "sawtooth", 0.18, 0);
+      noise(0.22, 950, 1.1, 0.2, 0);
+    } else if (type === "curse_pop") {
+      tone(520, 180, 0.11, "triangle", 0.18, 0);
+      noise(0.08, 2100, 1.8, 0.14, 0);
+    } else if (type === "wheel_clang") {
+      tone(340, 320, 0.45, "square", 0.16, 0);
+      tone(682, 655, 0.42, "triangle", 0.18, 0);
+      tone(1024, 980, 0.32, "sine", 0.12, 0.01);
+    } else if (type === "simple_domain") {
+      tone(440, 660, 0.26, "sine", 0.2, 0);
+      tone(880, 880, 0.34, "triangle", 0.12, 0.05);
+    } else if (type === "rct") {
+      tone(523.25, 783.99, 0.28, "sine", 0.2, 0);
+      tone(659.25, 1046.5, 0.32, "triangle", 0.16, 0.06);
+    } else if (type === "hakari_spin") {
+      for (let i = 0; i < 6; i++) {
+        tone(420 + (i % 3) * 140, 540, 0.07, "square", 0.12, i * 0.08);
+      }
+    } else if (type === "jackpot") {
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((fr, i) => {
+        tone(fr, fr, 0.26, "square", 0.14, i * 0.07);
+      });
+    } else if (type === "train_horn") {
+      tone(293.66, 290, 0.55, "sawtooth", 0.18, 0);
+      tone(369.99, 365, 0.55, "sawtooth", 0.16, 0);
+    } else if (type === "train_pass") {
+      noise(0.55, 420, 0.7, 0.28, 0);
+      tone(92, 65, 0.55, "sawtooth", 0.14, 0);
+    }
+  }
+
+  function setJjkBgm(active, fever) {
+    jjkBgmActive = !!active;
+    jjkFever = !!fever;
+    if (jjkBgmActive) {
+      if (jjkTimer) return;
+      const c = ensureContext();
+      if (!c) return;
+      // Dark minor Phrygian Shibuya pulse — switches to upbeat synth during Hakari 777 Fever!
+      const darkBass = [73.42, 0, 73.42, 77.78, 0, 73.42, 110, 0];
+      const darkLead = [293.66, 0, 311.13, 0, 440, 392, 311.13, 293.66];
+      const feverBass = [130.81, 0, 146.83, 164.81, 174.61, 0, 196, 164.81];
+      const feverLead = [523.25, 659.25, 783.99, 659.25, 880, 783.99, 659.25, 587.33];
+      jjkTimer = global.setInterval(() => {
+        if (!jjkBgmActive || bgmMuted || !ctx || !bgmGain) return;
+        const now = ctx.currentTime;
+        const i = jjkStep % 8;
+        const bArr = jjkFever ? feverBass : darkBass;
+        const lArr = jjkFever ? feverLead : darkLead;
+        if (bArr[i] > 0) {
+          const b = ctx.createOscillator();
+          const bg = ctx.createGain();
+          b.type = jjkFever ? "square" : "sawtooth";
+          b.frequency.setValueAtTime(bArr[i], now);
+          bg.gain.setValueAtTime(jjkFever ? 0.065 : 0.08, now);
+          bg.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+          b.connect(bg);
+          bg.connect(bgmGain);
+          b.start(now);
+          b.stop(now + 0.21);
+        }
+        if (lArr[i] > 0) {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = "triangle";
+          o.frequency.setValueAtTime(lArr[i], now);
+          g.gain.setValueAtTime(jjkFever ? 0.08 : 0.055, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+          o.connect(g);
+          g.connect(bgmGain);
+          o.start(now);
+          o.stop(now + 0.19);
+        }
+        jjkStep += 1;
+      }, 190);
+    } else if (jjkTimer) {
+      global.clearInterval(jjkTimer);
+      jjkTimer = null;
+      jjkFever = false;
+    }
+  }
+
+  function playHeistEvent(type) {
+    if (sfxMuted) return;
+    const c = ensureContext();
+    if (!c || !sfxGain) return;
+    const now = c.currentTime;
+
+    const tone = (freq, endFreq, dur, kind, gainVal, delay) => {
+      const t0 = now + (delay || 0);
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = kind || "sine";
+      osc.frequency.setValueAtTime(freq, t0);
+      if (endFreq && endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(gainVal || 0.2, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+      osc.connect(g);
+      g.connect(sfxGain);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
+    };
+
+    const noise = (dur, filterFreq, q, gainVal, delay) => {
+      if (!noiseBuffer) return;
+      const t0 = now + (delay || 0);
+      const src = c.createBufferSource();
+      src.buffer = noiseBuffer;
+      const f = c.createBiquadFilter();
+      f.type = "bandpass";
+      f.frequency.setValueAtTime(filterFreq || 1200, t0);
+      f.Q.setValueAtTime(q || 1.2, t0);
+      const g = c.createGain();
+      g.gain.setValueAtTime(gainVal || 0.25, t0);
+      g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+      src.connect(f);
+      f.connect(g);
+      g.connect(sfxGain);
+      src.start(t0);
+      src.stop(t0 + dur + 0.02);
+    };
+
+    if (type === "blueprint") {
+      tone(160, 82, 0.28, "sawtooth", 0.24, 0);
+      noise(0.14, 1800, 1.4, 0.28, 0.08);
+    } else if (type === "ruler_tap") {
+      tone(420, 180, 0.06, "square", 0.2, 0);
+      tone(440, 190, 0.06, "square", 0.22, 0.14);
+    } else if (type === "fakeout") {
+      tone(300, 460, 0.11, "triangle", 0.16, 0);
+    } else if (type === "footsteps") {
+      tone(92, 46, 0.14, "sine", 0.34, 0);
+      tone(88, 44, 0.14, "sine", 0.32, 0.34);
+      tone(96, 48, 0.16, "sine", 0.36, 0.68);
+    } else if (type === "chalk_throw") {
+      noise(0.16, 2600, 2.2, 0.24, 0);
+      tone(920, 340, 0.16, "triangle", 0.16, 0);
+    } else if (type === "parry_clang") {
+      tone(980, 940, 0.22, "square", 0.22, 0);
+      tone(1960, 1780, 0.28, "triangle", 0.18, 0);
+      noise(0.09, 3200, 2.8, 0.26, 0);
+    } else if (type === "brake_squeak") {
+      tone(1320, 740, 0.14, "sawtooth", 0.12, 0);
+    } else if (type === "smoke_poof") {
+      noise(0.38, 680, 0.7, 0.32, 0);
+    } else if (type === "plane_whoosh") {
+      noise(0.28, 1900, 1.4, 0.2, 0);
+      tone(680, 320, 0.22, "sine", 0.12, 0);
+    } else if (type === "hook_yoink") {
+      tone(240, 620, 0.14, "sawtooth", 0.2, 0);
+      tone(580, 260, 0.12, "triangle", 0.18, 0.1);
+    } else if (type === "fake_cough") {
+      noise(0.09, 900, 1.8, 0.26, 0);
+      noise(0.11, 820, 1.6, 0.24, 0.14);
+    } else if (type === "geom_clang") {
+      tone(520, 380, 0.26, "square", 0.24, 0);
+      tone(1080, 820, 0.22, "triangle", 0.18, 0);
+    } else if (type === "lock_pop") {
+      tone(760, 1140, 0.1, "triangle", 0.22, 0);
+      noise(0.05, 2900, 2.4, 0.18, 0);
+    } else if (type === "vault_open") {
+      [440, 554.37, 659.25, 880].forEach((f, i) => tone(f, f, 0.22, "triangle", 0.2, i * 0.06));
+    } else if (type === "cash_ding") {
+      tone(1318.5, 1318.5, 0.12, "sine", 0.2, 0);
+      tone(1760, 1760, 0.22, "triangle", 0.18, 0.06);
+    } else if (type === "star_up") {
+      tone(330, 660, 0.16, "square", 0.16, 0);
+    } else if (type === "siren_rise") {
+      tone(520, 920, 0.28, "sawtooth", 0.18, 0);
+      tone(920, 520, 0.28, "sawtooth", 0.16, 0.28);
+    } else if (type === "busted_sting") {
+      tone(196, 98, 0.45, "sawtooth", 0.3, 0);
+      tone(185, 92, 0.48, "square", 0.2, 0.08);
+    } else if (type === "school_bell") {
+      for (let i = 0; i < 8; i++) {
+        tone(1480, 1440, 0.09, "square", 0.14, i * 0.075);
+      }
+    }
+  }
+
+  function setHeistBgm(active, stars) {
+    heistBgmActive = !!active;
+    heistStars = Math.max(1, Math.min(5, Number(stars) || 1));
+    if (heistBgmActive) {
+      if (heistTimer) return;
+      const c = ensureContext();
+      if (!c) return;
+      // Sneaky chromatic spy walking bassline (Pink Panther / Mission Impossible vibe)
+      const bass = [110, 0, 116.54, 0, 123.47, 0, 130.81, 0, 164.81, 0, 155.56, 0, 146.83, 0, 110, 0];
+      const brass = [0, 0, 0, 440, 0, 0, 0, 415.3, 0, 0, 0, 493.88, 0, 0, 440, 0];
+      heistTimer = global.setInterval(() => {
+        if (!heistBgmActive || bgmMuted || !ctx || !bgmGain) return;
+        const now = ctx.currentTime;
+        const i = heistStep % bass.length;
+        if (bass[i] > 0) {
+          const b = ctx.createOscillator();
+          const bg = ctx.createGain();
+          b.type = heistStars >= 4 ? "sawtooth" : "triangle";
+          b.frequency.setValueAtTime(bass[i] * (heistStars >= 5 ? 1.12 : 1), now);
+          bg.gain.setValueAtTime(0.085, now);
+          bg.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          b.connect(bg);
+          bg.connect(bgmGain);
+          b.start(now);
+          b.stop(now + 0.18);
+        }
+        if (heistStars >= 3 && brass[i] > 0) {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = "sawtooth";
+          o.frequency.setValueAtTime(brass[i], now);
+          g.gain.setValueAtTime(0.055, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          o.connect(g);
+          g.connect(bgmGain);
+          o.start(now);
+          o.stop(now + 0.24);
+        }
+        heistStep += 1;
+      }, 175);
+    } else if (heistTimer) {
+      global.clearInterval(heistTimer);
+      heistTimer = null;
+      heistStars = 1;
+    }
+  }
+
   function isSfxMuted() {
     return sfxMuted;
   }
@@ -971,6 +1286,10 @@
     playAnchorClank,
     playGoldCoin,
     setPirateBgm,
+    playJjkEvent,
+    setJjkBgm,
+    playHeistEvent,
+    setHeistBgm,
     toggleSfx,
     toggleBgm,
     setFocusDuck,

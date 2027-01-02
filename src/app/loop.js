@@ -7,7 +7,7 @@
 
   const PenFight = (global.PenFight = global.PenFight || {});
   const App = (PenFight.App = PenFight.App || {});
-  const { Physics, CPU, Audio, Renderer, Heist, Rooftop, PaintTank, Pirates, Training } = PenFight;
+  const { Physics, CPU, Audio, Renderer, Heist, Rooftop, PaintTank, Pirates, JJK, Training } = PenFight;
 
   // ---------------- CAMERA, SLOW-MO & GAME LOOP ----------------
 
@@ -133,9 +133,12 @@
     if (cpu.planned) {
       cpu.aimProgress = Math.min(1, (cpu.timer - thinkDelay) / aimDuration);
       if (cpu.aimProgress >= 1) {
-        if (App.isHeistMode() && Heist && !Heist.isWriting() && !Heist.maybeArmCpuMistake()) {
-          cpu.aimProgress = 0.92;
-          return;
+        if (App.isHeistMode() && Heist && !Heist.isWriting()) {
+          const hm = PenFight.CPU && PenFight.CPU.getRankMeta ? PenFight.CPU.getRankMeta(App.getActiveDifficulty()).heistMistake : 0.14;
+          if (!Heist.maybeArmCpuMistake(hm)) {
+            cpu.aimProgress = 0.92;
+            return;
+          }
         }
         App.executeFlick(cpu.planned.angle, cpu.planned.power, cpu.planned.spin);
       }
@@ -212,6 +215,52 @@
       } else if (ev.waveFlipped && pr) {
         App.particles.spawnCallout(App.WIDTH * 0.5, App.HEIGHT * 0.22, "WAVE TILT SHIFT!", "#bae6fd");
       }
+    }
+
+    if (App.isJjkMode() && JJK) {
+      const jEv = JJK.onTurnResolved(App.state.roundTurns, App.getActiveDesk(), App.state.pens);
+      if (jEv.gradeChanged) {
+        Audio.playJjkEvent("wheel_clang");
+        App.triggerShake(10);
+        App.particles.spawnCallout(App.WIDTH * 0.5, App.HEIGHT * 0.22, jEv.gradeLabel, "#fca5a5");
+      }
+      if (jEv.mahoragaSpawned) {
+        App.particles.spawnCallout(App.WIDTH * 0.5, App.HEIGHT * 0.30, "MAHORAGA'S WHEEL AWAKENS!", "#fde047");
+      }
+      if (jEv.trainWarned) {
+        App.particles.spawnCallout(App.WIDTH * 0.5, App.HEIGHT * 0.36, "⚠ SHIBUYA TRAIN INCOMING!", "#fde047");
+      }
+      if (jEv.disasterTriggered) {
+        const dz = jEv.disasterTriggered;
+        App.triggerRadialBlast(dz.x, dz.y, dz.r * 1.4, 480, -1, dz.kind === "jogo" ? "#fb923c" : dz.kind === "hanami" ? "#4ade80" : "#38bdf8", dz.kind.toUpperCase() + " DISASTER!");
+        Audio.playBlast();
+      }
+      if (jEv.domainEnded) {
+        if (Audio.setJjkBgm) Audio.setJjkBgm(true, false);
+        App.particles.spawnCallout(App.WIDTH * 0.5, App.HEIGHT * 0.26, "DOMAIN COLLAPSED • BURNOUT", "#cbd5e1");
+      }
+      // CPU AI: auto-triggers Domain Expansion (triggering real Domain Clash!) or Active Skill!
+      if (App.getActiveMode() === "cpu" && App.state.activeIdx === 1) {
+        const jRankMeta = PenFight.CPU && PenFight.CPU.getRankMeta ? PenFight.CPU.getRankMeta(App.getActiveDifficulty()) : { jjkSkillChance: 0.48 };
+        if (JJK.canExpandDomain(1)) {
+          const dres = JJK.activateDomain(1, App.getActiveDesk(), App.state.pens);
+          if (dres) {
+            App.triggerShake(14);
+            App.particles.spawnCallout(App.WIDTH * 0.5, App.HEIGHT * 0.26, dres.text, dres.tech.color);
+          }
+        } else if (JJK.canUseSkill(1) && Math.random() < jRankMeta.jjkSkillChance) {
+          const opp = App.state.pens[0];
+          const cpuPen = App.state.pens[1];
+          if (opp && cpuPen) {
+            const ang = Math.atan2(opp.y - cpuPen.y, opp.x - cpuPen.x);
+            const sres = JJK.activateSkill(1, App.getActiveDesk(), App.state.pens, ang);
+            if (sres) App.particles.spawnCallout(cpuPen.x, cpuPen.y - 34, sres.callout, sres.tech.color);
+          }
+        }
+      }
+      const jSounds = JJK.drainSounds();
+      for (let i = 0; i < jSounds.length; i++) Audio.playJjkEvent(jSounds[i].type, jSounds[i].data);
+      App.updateJjkHud();
     }
 
     if (App.isBlackHoleMode() && App.state.blackHole) {
@@ -1066,18 +1115,26 @@
 
       if (App.state.clackCooldown > 0) App.state.clackCooldown -= realDt;
 
-      // Heist teacher clock follows game speed (slow motion & pause stay fair)
+      // Heist teacher clock + world physics + dynamic Spy BGM
       if (App.isHeistMode() && Heist && (App.state.turnPhase === "aim" || App.state.turnPhase === "simulating")) {
-        const tTick = Heist.tickTeacher(realDt * App.state.timeScale);
-        if (tTick.changed) {
-          if (tTick.newState === Heist.TEACHER_STATES.WARNING) {
-            Audio.playUiClick();
-          } else if (tTick.newState === Heist.TEACHER_STATES.WATCHING) {
-            Audio.playTick(true);
-          }
+        const hDt = realDt * App.state.timeScale;
+        Heist.tickTeacher(hDt);
+        const hStep = Heist.stepWorld(App.state.pens, hDt, App.getActiveDesk());
+        for (const co of hStep.callouts) App.particles.spawnCallout(co.x, co.y, co.text, co.color);
+        if (hStep.bellEscaped) {
+          App.finishMatch(0);
+          return global.requestAnimationFrame(App.gameLoop);
         }
+        const hSnapNow = Heist.getSnapshot();
+        if (hSnapNow && hSnapNow.outcomeReason === "bell_timeout") {
+          App.finishMatch(1);
+          return global.requestAnimationFrame(App.gameLoop);
+        }
+        const hSnd = Heist.drainSounds();
+        for (let i = 0; i < hSnd.length; i++) if (Audio.playHeistEvent) Audio.playHeistEvent(hSnd[i].type);
+        if (Audio.setHeistBgm && hSnapNow) Audio.setHeistBgm(true, hSnapNow.stars);
         if (App.state.turnPhase === "aim") {
-          Heist.drainNoise(realDt * App.state.timeScale);
+          Heist.drainNoise(hDt);
         }
         App.updateHeistHud();
       }
@@ -1098,6 +1155,12 @@
         }
         if (App.isPiratesMode() && Pirates) {
           Pirates.stepVisuals(realDt * App.state.timeScale, App.getActiveDesk());
+        }
+        if (App.isJjkMode() && JJK) {
+          JJK.stepVisuals(realDt * App.state.timeScale, App.getActiveDesk());
+          const jsA = JJK.drainSounds();
+          for (let i = 0; i < jsA.length; i++) Audio.playJjkEvent(jsA[i].type, jsA[i].data);
+          App.updateJjkHud();
         }
         if (App.isHumanTurn()) {
           App.updateHumanAim(realDt);
@@ -1187,6 +1250,21 @@
             App.triggerShake(6);
             App.state.clackCooldown = 0.25;
           }
+        }
+        if (App.isJjkMode() && JJK) {
+          const jStep = JJK.step(App.state.pens, simDt, App.getActiveDesk(), !App.state.openingProtected);
+          for (const co of jStep.callouts) {
+            App.particles.spawnCallout(co.x, co.y, co.text, co.color);
+          }
+          if (jStep.purpleFused) {
+            App.triggerShake(18);
+            App.triggerSlowMo(App.WIDTH * 0.5, App.HEIGHT * 0.5);
+          }
+          if (jStep.trainHits > 0) App.triggerShake(14);
+          if (jStep.divergentHits.length > 0) App.triggerShake(10);
+          const jsS = JJK.drainSounds();
+          for (let i = 0; i < jsS.length; i++) Audio.playJjkEvent(jsS[i].type, jsS[i].data);
+          App.updateJjkHud();
         }
         if (paintMode && PaintTank) {
           const tRes = PaintTank.stepTank(App.state.pens, simDt, App.getActiveDesk(), !App.state.openingProtected, App.state.time);
@@ -1367,6 +1445,17 @@
             }
           }
 
+          if (App.isJjkMode() && JJK) {
+            const jCol = JJK.handlePenCollision(c.penA, c.penB, c.x, c.y, c.nx, c.ny, c.impactSpeed, App.state.jjkLastLaunchPower || 0.5, App.state.lastFlickOwner);
+            for (const co of jCol.callouts) App.particles.spawnCallout(co.x, co.y, co.text, co.color);
+            if (jCol.blackFlash) {
+              App.triggerShake(16);
+              App.triggerSlowMo(c.x, c.y);
+            }
+            const jsC = JJK.drainSounds();
+            for (let i = 0; i < jsC.length; i++) Audio.playJjkEvent(jsC[i].type, jsC[i].data);
+            App.updateJjkHud();
+          }
           if (c.impactSpeed > 620 && !booster) {
             App.particles.spawnCallout(c.x, c.y - 24, "SMASH!", "#fde68a");
           }
@@ -1675,6 +1764,12 @@
           }
         }
         if (App.isFootballMode() && Physics.isBallMoving(App.state.ball)) anyMoving = true;
+        if (App.isJjkMode() && JJK) {
+          const jsW = JJK.getSnapshot();
+          if (jsW && (jsW.blackFlashWindow || jsW.train || jsW.slashLanes.length > 0 || jsW.divineDogs.length > 0)) {
+            anyMoving = true;
+          }
+        }
         if (App.isRooftopMode() && Rooftop) {
           const rs = Rooftop.getSnapshot();
           if (rs && rs.presents) {
@@ -1687,7 +1782,7 @@
           }
         }
         if (App.isHeistMode() && Heist && anyMoving) {
-          const caught = Heist.checkCaught(true);
+          const caught = Heist.checkCaught(true, App.state.pens, App.getActiveDesk());
           if (caught) {
             const who = caught.culpritIdx === 0 ? "CAUGHT!" : "RIVAL CAUGHT!";
             Audio.playTimeUp();
@@ -1784,6 +1879,9 @@
     if (App.state.screen === "menu" && App.isPaintTankMode() && PaintTank) {
       PaintTank.stepTank(App.state.pens, realDt, App.getActiveDesk(), false, App.state.time);
     }
+    if (App.state.screen === "menu" && App.isJjkMode() && JJK) {
+      JJK.stepVisuals(realDt, App.getActiveDesk());
+    }
 
     const lavaWarn =
       App.isLavaMode() && !App.state.openingProtected && App.state.lavaDelayTurns <= 0 ? 28 : 0;
@@ -1811,6 +1909,7 @@
       rooftop: App.isRooftopMode() && Rooftop ? Rooftop.getSnapshot() : null,
       paintTank: App.isPaintTankMode() && PaintTank ? PaintTank.getSnapshot() : null,
       pirates: App.isPiratesMode() && Pirates ? Pirates.getSnapshot() : null,
+      jjk: App.isJjkMode() && JJK ? JJK.getSnapshot() : null,
       training: App.isTrainingMode() && Training ? Training.getSnapshot() : null,
       batch1: App.state.batch1,
       batch2: App.state.batch2

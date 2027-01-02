@@ -32,6 +32,7 @@
   }
 
   function getActiveEvent() {
+    if (App.isTrainingMode()) return "training";
     if (App.isClassicMode()) return "classic";
     if (App.isArenaMode()) return "arena";
     return App.settings.eventId;
@@ -81,6 +82,10 @@
     return App.getActiveEvent() === "pirates";
   }
 
+  function isJjkMode() {
+    return App.getActiveEvent() === "jjk";
+  }
+
   function isTrainingMode() {
     return App.settings.section === "training";
   }
@@ -112,19 +117,20 @@
     if (App.isTrainingMode() && Training) return Training.isCpuEnabled() ? "cpu" : "p2";
     if (App.isClassicMode()) return App.settings.classicCpus > 0 ? "cpu" : "p2";
     if (App.isArenaMode()) return "cpu";
-    if (App.isHeistMode()) return "cpu";
+    if (App.isHeistMode()) return App.settings.heistMode === "p2" ? "p2" : "cpu";
     if (App.isRooftopMode()) return App.settings.eventMode === "p2" ? "p2" : "cpu";
     if (App.isHellMode()) return "hell";
     return App.settings.eventMode;
   }
 
   function getActiveDifficulty() {
-    if (App.isTrainingMode() && Training) return Training.getCpuLevel();
-    if (App.isClassicMode()) return App.settings.classicDifficulty;
-    if (App.isArenaMode()) return App.getArenaTier().cpuDiff;
-    if (App.isHeistMode() && Heist) return Heist.getStage().cpuDiff;
-    if (App.isRooftopAdventure() && Rooftop) return Rooftop.getAct().cpuDiff;
-    return App.settings.eventDifficulty;
+    let raw = App.settings.eventDifficulty;
+    if (App.isTrainingMode() && Training) raw = Training.getCpuLevel();
+    else if (App.isClassicMode()) raw = App.settings.classicDifficulty;
+    else if (App.isArenaMode()) raw = App.getArenaTier().cpuDiff;
+    else if (App.isHeistMode() && Heist) raw = Heist.getStage().cpuDiff;
+    else if (App.isRooftopAdventure() && Rooftop) raw = Rooftop.getAct().cpuDiff;
+    return PenFight.CPU && PenFight.CPU.normalizeRank ? PenFight.CPU.normalizeRank(raw) : raw;
   }
 
   function getActiveRoundsToWin() {
@@ -319,6 +325,7 @@
   App.isPaintTankMode = isPaintTankMode;
   App.isPaintTankAdventure = isPaintTankAdventure;
   App.isPiratesMode = isPiratesMode;
+  App.isJjkMode = isJjkMode;
   App.isTrainingMode = isTrainingMode;
   App.getActiveTheme = getActiveTheme;
   App.getActiveDesk = getActiveDesk;

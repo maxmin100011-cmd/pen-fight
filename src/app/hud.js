@@ -7,7 +7,7 @@
 
   const PenFight = (global.PenFight = global.PenFight || {});
   const App = (PenFight.App = PenFight.App || {});
-  const { Physics, Audio, Heist, Rooftop, PaintTank, Pirates, Training } = PenFight;
+  const { Physics, Audio, Heist, Rooftop, PaintTank, Pirates, JJK, Training } = PenFight;
 
   // ---------------- HUD & AUDIO UI SYNC ----------------
 
@@ -115,21 +115,56 @@
 
   function updateHeistHud() {
     if (!App.els.heistHudEl) return;
-    if (!App.isHeistMode() || !Heist) {
+    if (!App.isHeistMode() || !Heist || App.state.screen !== "playing") {
       App.els.heistHudEl.classList.add("hidden");
+      if (App.els.heistGadgetsHudEl) App.els.heistGadgetsHudEl.classList.add("hidden");
       return;
     }
     const h = Heist.getSnapshot();
     App.els.heistHudEl.classList.remove("hidden");
+    if (App.els.heistActPillEl) App.els.heistActPillEl.textContent = "ACT " + (h.act === 1 ? "I" : h.act === 2 ? "II" : "III");
     App.els.heistTeacherPillEl.className = "heist-pill " + h.teacherState;
     App.els.heistTeacherPillEl.textContent =
-      h.teacherState === "watching" ? "WATCHING" : h.teacherState === "warning" ? "WARNING" : "WRITING";
+      h.teacherState === "patrol" ? "PATROL!" :
+      h.teacherState === "watching" ? "WATCHING" :
+      h.teacherState === "warning" ? "WARNING" :
+      h.teacherState === "fakeout" ? "TWITCH!" : "WRITING";
+    if (App.els.heistStarsPillEl) {
+      App.els.heistStarsPillEl.textContent = "★".repeat(h.stars) + "☆".repeat(Math.max(0, 5 - h.stars));
+    }
     const noisePct = Math.round((h.noise / h.noiseMax) * 100);
     App.els.heistNoiseFillEl.style.width = noisePct + "%";
     App.els.heistNoiseValEl.textContent = String(Math.round(h.noise));
+    if (App.els.heistCashPillEl) App.els.heistCashPillEl.textContent = "₹" + h.cashEarned;
+    if (App.els.heistBellPillEl) {
+      const showBell = h.act === 3;
+      App.els.heistBellPillEl.classList.toggle("hidden", !showBell);
+      if (showBell) App.els.heistBellPillEl.textContent = Math.ceil(h.escapeBellLeft) + "s";
+    }
     const dots = (n) => "●".repeat(n) + "○".repeat(Math.max(0, h.maxStrikes - n));
     App.els.heistP1StrikesEl.textContent = dots(h.strikes[0]);
     App.els.heistP2StrikesEl.textContent = dots(h.strikes[1]);
+
+    if (App.els.heistGadgetsHudEl) {
+      const showG = App.isHumanTurn();
+      App.els.heistGadgetsHudEl.classList.toggle("hidden", !showG);
+      if (showG) {
+        const slot = App.state.activeIdx === 1 ? 1 : 0;
+        const g = h.gadgets[slot] || h.gadgets[0];
+        if (App.els.heistCrewLabelEl) App.els.heistCrewLabelEl.textContent = h.crew.short.toUpperCase();
+        const setBtn = (id, key, label, count) => {
+          const b = document.getElementById(id);
+          if (!b) return;
+          b.disabled = count <= 0;
+          b.innerHTML = '<span class="pwr-key">' + key + '</span> ' + label + ' (' + count + ')';
+        };
+        setBtn("btn-h-smoke", "1", "SMOKE", g.smoke);
+        setBtn("btn-h-plane", "2", "PLANE", g.plane);
+        setBtn("btn-h-hook", "3", "YOINK", g.hook);
+        setBtn("btn-h-cough", "4", "FRAME", g.cough);
+        setBtn("btn-h-samosa", "5", "BRIBE", g.samosa);
+      }
+    }
   }
 
   function updateRooftopHud() {
@@ -159,7 +194,54 @@
         : "WARP " + r.chimneyWarps + "/" + r.maxChimneyWarps;
   }
 
+  function updateJjkHud() {
+    if (!App.els.jjkHudEl) return;
+    if (!App.isJjkMode() || !JJK || App.state.screen !== "playing") {
+      App.els.jjkHudEl.classList.add("hidden");
+      if (App.els.jjkPowersHudEl) App.els.jjkPowersHudEl.classList.add("hidden");
+      return;
+    }
+    const snap = JJK.getSnapshot();
+    if (!snap) return;
+    App.els.jjkHudEl.classList.remove("hidden");
+    const activeSlot = App.isHumanTurn() ? App.state.activeIdx : 0;
+    const f = snap.fighters[activeSlot] || snap.fighters[0];
+    const opp = snap.fighters[1 - (f.slot || 0)] || snap.fighters[1];
+    App.els.jjkGradePillEl.textContent = snap.curseGradeLabel.split("•")[0].trim();
+    const cePct = Math.round(f.ce);
+    App.els.jjkP1CeLblEl.textContent = f.tech.zeroCe ? "STM" : "CE";
+    App.els.jjkP1CeFillEl.style.width = cePct + "%";
+    App.els.jjkP1CeValEl.textContent = cePct + "%";
+    App.els.jjkFingerPillEl.textContent = "🩸 " + f.fingers + (snap.intensity.fingerGoal ? "/" + snap.intensity.fingerGoal : "");
+    App.els.jjkP2CePillEl.textContent = "FOE " + Math.round(opp.ce) + "%";
+
+    const showPowers = App.isHumanTurn();
+    if (App.els.jjkPowersHudEl) {
+      App.els.jjkPowersHudEl.classList.toggle("hidden", !showPowers);
+      if (showPowers) {
+        const readyDom = JJK.canExpandDomain(f.slot);
+        App.els.jjkTechLabelEl.textContent = f.tech.short.toUpperCase();
+        App.els.btnJjkDomain.disabled = !readyDom;
+        App.els.btnJjkDomain.classList.toggle("domain-ready", readyDom);
+        App.els.btnJjkSkill.disabled = !JJK.canUseSkill(f.slot);
+        App.els.btnJjkSkill.innerHTML = '<span class="pwr-key">2</span> ' + f.tech.skillName.toUpperCase();
+        App.els.btnJjkSimple.disabled = !JJK.canUseSimpleDomain(f.slot);
+        App.els.btnJjkRct.disabled = !JJK.canUseRct(f.slot);
+        App.els.btnJjkVow.disabled = !JJK.canUseVow(f.slot);
+      }
+    }
+  }
+
   function updateEventMeter() {
+    if (App.isJjkMode()) {
+      App.els.eventMeterEl.classList.add("hidden");
+      if (App.els.heistHudEl) App.els.heistHudEl.classList.add("hidden");
+      if (App.els.rooftopHudEl) App.els.rooftopHudEl.classList.add("hidden");
+      updateJjkHud();
+      return;
+    }
+    if (App.els.jjkHudEl) App.els.jjkHudEl.classList.add("hidden");
+    if (App.els.jjkPowersHudEl) App.els.jjkPowersHudEl.classList.add("hidden");
     if (App.isRooftopMode()) {
       App.els.eventMeterEl.classList.add("hidden");
       if (App.els.heistHudEl) App.els.heistHudEl.classList.add("hidden");
@@ -173,6 +255,7 @@
       return;
     }
     if (App.els.heistHudEl) App.els.heistHudEl.classList.add("hidden");
+    if (App.els.heistGadgetsHudEl) App.els.heistGadgetsHudEl.classList.add("hidden");
     if (App.isFootballMode()) {
       App.els.eventMeterEl.classList.remove("hidden");
       App.els.eventMeterEl.classList.add("theme-football");
@@ -278,11 +361,25 @@
     const hell = App.isHellMode();
     const titan = App.isTitanMode();
     const diff = App.getActiveDifficulty();
-    const diffCap = diff[0].toUpperCase() + diff.slice(1);
+    const rMeta = PenFight.CPU && PenFight.CPU.getRankMeta ? PenFight.CPU.getRankMeta(diff) : { id: diff, title: diff };
+    const rankBadge = " [" + rMeta.id + "]";
 
-    if (App.isFootballMode()) {
+    if (App.isTrainingMode() && Training) {
+      const tr = Training.getSnapshot();
+      App.els.p1NameEl.textContent = "You (Lab)";
+      App.els.p2NameEl.textContent =
+        tr && tr.options && tr.options.cpuEnabled
+          ? "CPU (" + tr.cpuLevelLabel + ")"
+          : tr && tr.options && tr.options.dummyCount > 0
+          ? tr.options.dummyCount + (tr.options.dummyCount === 1 ? " Dummy" : " Dummies")
+          : "Open Board";
+    } else if (App.isFootballMode()) {
       App.els.p1NameEl.textContent = "Blue Team";
       App.els.p2NameEl.textContent = "Red Team";
+    } else if (App.isJjkMode() && JJK) {
+      const js = JJK.getSnapshot();
+      App.els.p1NameEl.textContent = js ? js.p1Tech.sorcerer + " (" + js.fighters[0].pen.short + ")" : "Sorcerer 1";
+      App.els.p2NameEl.textContent = js ? js.p2Tech.sorcerer + " (" + js.fighters[1].pen.short + ")" : "Sorcerer 2";
     } else if (App.isHeistMode() && Heist) {
       App.els.p1NameEl.textContent = "You (Back Bench)";
       App.els.p2NameEl.textContent = Heist.getStage().name;
@@ -295,16 +392,16 @@
           : (r ? r.rivalName : "Snowman Brawler") + (r && r.maxBossArmor > 0 ? " (" + r.bossArmor + "/" + r.maxBossArmor + ")" : "");
     } else if (hell) {
       App.els.p1NameEl.textContent = "You (Challenger)";
-      App.els.p2NameEl.textContent = "5 CPUs (" + diffCap + ") • " + App.getAliveCpus().length + "/5";
+      App.els.p2NameEl.textContent = "5 CPUs" + rankBadge + " • " + App.getAliveCpus().length + "/5";
     } else if (titan) {
       const squadCount = App.getTitanBossIndex();
       App.els.p1NameEl.textContent =
         squadCount === 3 ? "3P Co-Op Squad" : squadCount === 2 ? "P1 + P2 Co-Op" : "Challenger";
-      App.els.p2NameEl.textContent = "THE TITAN (" + App.state.bossArmor + "/3 Armor)";
+      App.els.p2NameEl.textContent = "THE TITAN" + rankBadge + " (" + App.state.bossArmor + "/3)";
     } else if (App.isArenaMode()) {
       const tier = App.getArenaTier();
       App.els.p1NameEl.textContent = "You";
-      App.els.p2NameEl.textContent = tier.cpuName;
+      App.els.p2NameEl.textContent = tier.cpuName + rankBadge;
     } else if (App.isClassicMode()) {
       App.els.p1NameEl.textContent = App.fighterLabel(0) + (App.isEndlessClassic() ? " · " + (App.state.scores[0] || 0) : "");
       if (App.state.pens.some((p) => p.isTarget)) {
@@ -319,14 +416,18 @@
     } else {
       App.els.p1NameEl.textContent = "Player 1";
       App.els.p2NameEl.textContent =
-        App.getActiveMode() === "cpu" ? "CPU (" + diffCap + ")" : "Player 2";
+        App.getActiveMode() === "cpu" ? "CPU" + rankBadge + " " + rMeta.title : "Player 2";
     }
 
     App.buildScorePips();
     App.updateEventMeter();
 
     const shieldSuffix = App.state.openingProtected ? " • SAFE OPENING (NO OUT)" : "";
-    if (App.isFootballMode()) {
+    if (App.isTrainingMode() && Training) {
+      const tr = Training.getSnapshot();
+      App.els.roundLabelEl.textContent =
+        "TRAINING GROUND • " + (tr ? tr.label.toUpperCase() : "SANDBOX");
+    } else if (App.isFootballMode()) {
       App.els.roundLabelEl.textContent = "PEN FOOTBALL • FIRST TO " + App.getActiveRoundsToWin() + " GOALS";
     } else if (App.isHeistMode() && Heist) {
       App.els.roundLabelEl.textContent = "LAST BENCH HEIST • STAGE " + Heist.getStage().id + shieldSuffix;
@@ -338,7 +439,7 @@
     } else if (hell) {
       App.els.roundLabelEl.textContent = "HELL MODE (1 VS 5) • SURVIVAL" + shieldSuffix;
     } else if (titan) {
-      App.els.roundLabelEl.textContent = "TITAN BOSS BATTLE • " + diffCap.toUpperCase() + shieldSuffix;
+      App.els.roundLabelEl.textContent = "TITAN BOSS BATTLE • RANK " + rMeta.id + shieldSuffix;
     } else if (App.isEndlessClassic()) {
       App.els.roundLabelEl.textContent =
         (App.isClassicBrawl() ? "ENDLESS • LAST PEN STANDING" : "ENDLESS PRACTICE") + shieldSuffix;
@@ -476,6 +577,7 @@
   App.buildScorePips = buildScorePips;
   App.updateHeistHud = updateHeistHud;
   App.updateRooftopHud = updateRooftopHud;
+  App.updateJjkHud = updateJjkHud;
   App.updateEventMeter = updateEventMeter;
   App.updateHud = updateHud;
   App.showFirstHintIfNeeded = showFirstHintIfNeeded;

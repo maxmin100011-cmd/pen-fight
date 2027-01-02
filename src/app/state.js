@@ -42,17 +42,43 @@
     turnBannerEl: document.getElementById("turn-banner"),
     eventMeterEl: document.getElementById("event-meter"),
     heistHudEl: document.getElementById("heist-hud"),
+    heistActPillEl: document.getElementById("heist-act-pill"),
     heistTeacherPillEl: document.getElementById("heist-teacher-pill"),
+    heistStarsPillEl: document.getElementById("heist-stars-pill"),
     heistNoiseFillEl: document.getElementById("heist-noise-fill"),
     heistNoiseValEl: document.getElementById("heist-noise-val"),
+    heistCashPillEl: document.getElementById("heist-cash-pill"),
+    heistBellPillEl: document.getElementById("heist-bell-pill"),
     heistP1StrikesEl: document.getElementById("heist-p1-strikes"),
     heistP2StrikesEl: document.getElementById("heist-p2-strikes"),
+    heistGadgetsHudEl: document.getElementById("heist-gadgets-hud"),
+    heistCrewLabelEl: document.getElementById("heist-crew-label"),
+    evHeistWrap: document.getElementById("ev-heist-wrap"),
+    evHeistCrewSelector: document.getElementById("ev-heist-crew-selector"),
+    heistVaultCoinsEl: document.getElementById("heist-vault-coins"),
     rooftopHudEl: document.getElementById("rooftop-hud"),
     rooftopActPillEl: document.getElementById("rooftop-act-pill"),
     rooftopClockPillEl: document.getElementById("rooftop-clock-pill"),
     rooftopWindArrowEl: document.getElementById("rooftop-wind-arrow"),
     rooftopWindTextEl: document.getElementById("rooftop-wind-text"),
     rooftopChimneyPillEl: document.getElementById("rooftop-chimney-pill"),
+    jjkHudEl: document.getElementById("jjk-hud"),
+    jjkGradePillEl: document.getElementById("jjk-grade-pill"),
+    jjkP1CeLblEl: document.getElementById("jjk-p1-ce-lbl"),
+    jjkP1CeFillEl: document.getElementById("jjk-p1-ce-fill"),
+    jjkP1CeValEl: document.getElementById("jjk-p1-ce-val"),
+    jjkFingerPillEl: document.getElementById("jjk-finger-pill"),
+    jjkP2CePillEl: document.getElementById("jjk-p2-ce-pill"),
+    jjkPowersHudEl: document.getElementById("jjk-powers-hud"),
+    jjkTechLabelEl: document.getElementById("jjk-tech-label"),
+    btnJjkDomain: document.getElementById("btn-jjk-domain"),
+    btnJjkSkill: document.getElementById("btn-jjk-skill"),
+    btnJjkSimple: document.getElementById("btn-jjk-simple"),
+    btnJjkRct: document.getElementById("btn-jjk-rct"),
+    btnJjkVow: document.getElementById("btn-jjk-vow"),
+    evJjkWrap: document.getElementById("ev-jjk-wrap"),
+    evJjkPenSelector: document.getElementById("ev-jjk-pen-selector"),
+    evJjkTechSelector: document.getElementById("ev-jjk-tech-selector"),
     spinValueEl: document.getElementById("spin-value"),
     powerFillEl: document.getElementById("power-fill"),
     powerValueEl: document.getElementById("power-value"),
@@ -136,6 +162,7 @@
       heist: [],
       rooftop: [],
       painttank: [],
+      jjk: [],
       frozen: ["cryo", "meteor", "nova", "shield"],
       hell: ["skip", "magTip", "magTail", "giant", "cryo", "shield"],
       blackhole: ["whitehole", "orbitlock", "nova", "shield"],
@@ -144,14 +171,15 @@
     },
 
     ARENA_STORAGE_KEY: "penfight_arena_v1",
+    CPU_RANKS_STORAGE_KEY: "penfight_cpu_ranks_v1",
 
     ARENA_TIERS: [
-      { tier: 1, name: "Rookie Desk", icon: "🪵", min: 0, next: 100, cpuDiff: "easy", cpuName: "Rookie CPU", theme: "classic", winPts: 30, lossPts: 10 },
-      { tier: 2, name: "Varsity Study", icon: "📘", min: 100, next: 250, cpuDiff: "challenger", cpuName: "Challenger CPU", theme: "graph", winPts: 30, lossPts: 15 },
-      { tier: 3, name: "Cryo Outpost", icon: "❄️", min: 250, next: 450, cpuDiff: "medium", cpuName: "Skilled CPU", theme: "frozen", winPts: 32, lossPts: 20 },
-      { tier: 4, name: "Molten Forge", icon: "🌋", min: 450, next: 700, cpuDiff: "tactician", cpuName: "Tactician CPU", theme: "hell", winPts: 35, lossPts: 25 },
-      { tier: 5, name: "Void Coliseum", icon: "🕳️", min: 700, next: 1000, cpuDiff: "hard", cpuName: "Master CPU", theme: "blackhole", winPts: 38, lossPts: 28 },
-      { tier: 6, name: "Grand Champion Hall", icon: "👑", min: 1000, next: 1000, cpuDiff: "pro", cpuName: "Grandmaster CPU", theme: "titan", winPts: 40, lossPts: 30 }
+      { tier: 1, name: "Rookie Desk", icon: "🪵", min: 0, next: 100, cpuDiff: "D", cpuName: "Rookie CPU", theme: "classic", winPts: 30, lossPts: 10 },
+      { tier: 2, name: "Varsity Study", icon: "📘", min: 100, next: 250, cpuDiff: "C", cpuName: "Challenger CPU", theme: "graph", winPts: 30, lossPts: 15 },
+      { tier: 3, name: "Cryo Outpost", icon: "❄️", min: 250, next: 450, cpuDiff: "B", cpuName: "Skilled CPU", theme: "frozen", winPts: 32, lossPts: 20 },
+      { tier: 4, name: "Molten Forge", icon: "🌋", min: 450, next: 700, cpuDiff: "A", cpuName: "Tactician CPU", theme: "hell", winPts: 35, lossPts: 25 },
+      { tier: 5, name: "Void Coliseum", icon: "🕳️", min: 700, next: 1000, cpuDiff: "S", cpuName: "Master CPU", theme: "blackhole", winPts: 38, lossPts: 28 },
+      { tier: 6, name: "Grand Champion Hall", icon: "👑", min: 1000, next: 1000, cpuDiff: "SSS", cpuName: "Grandmaster CPU", theme: "titan", winPts: 40, lossPts: 30 }
     ],
 
     ARENA_BADGES: [
@@ -169,9 +197,12 @@
     ],
 
     TITAN_POWER_CHARGES: {
-      easy: 6,   // Normal
-      medium: 4, // Hard
-      hard: 2    // Nightmare
+      F: 6, D: 6, C: 6,
+      B: 4, A: 4, S: 4,
+      SS: 2, SSS: 2,
+      easy: 6,
+      medium: 4,
+      hard: 2
     },
 
     EVENT_SPOTLIGHTS: {
@@ -231,12 +262,12 @@
       },
       heist: {
         emblem: "🕵️",
-        title: "Last Bench Heist",
-        sub: "Win the desk fight without getting caught by the teacher.",
-        badge: "STEALTH • STEP 1",
+        title: "Last Bench Heist 2.0",
+        sub: "Operation Exam Paper! Crack the briefcase, steal the paper & escape with 5★ heat!",
+        badge: "HEIST 2.0",
         badgeClass: "heist",
-        cta: "START HEIST",
-        highlights: ["Teacher Writing / Warning / Watching", "Noise Meter (0–100) & 3 Strikes", "Stage 1: Bench Rival (Solo vs CPU)"]
+        cta: "START OPERATION",
+        highlights: ["3-Act Caper + Escape Window", "5★ Heat, Duster Parry & Yoink Hook", "4 Crew Roles, 3 Locations & 2P"]
       },
       rooftop: {
         emblem: "🎅",
@@ -264,6 +295,15 @@
         badgeClass: "pirate",
         cta: "SET SAIL!",
         highlights: ["Wave Tilt & Ship Anchor Grapple", "Broadside Cannons & Gold Coins", "Maelstrom Storm & Kraken Swipe"]
+      },
+      jjk: {
+        emblem: "⚡",
+        title: "Jujutsu Kaisen: Cursed Desk",
+        sub: "Build your sorcerer! Live cursing pens, escalating curses, Black Flash & Domain Clash.",
+        badge: "ANIME • NEW",
+        badgeClass: "jjk",
+        cta: "ENTER CURSED DESK",
+        highlights: ["6 Cursed Pens & 8 Techniques", "Mid-Match Domain Clash & Black Flash", "Shibuya Train, Fingers & Mahoraga Wheel"]
       }
     }
   };
@@ -305,20 +345,51 @@
   App.writeArenaSave = writeArenaSave;
   App.arenaProfile = App.loadArenaSave();
 
+  function loadBeatenRanks() {
+    try {
+      const raw = global.localStorage && global.localStorage.getItem(App.cfg.CPU_RANKS_STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+  function markRankBeaten(rank) {
+    const r = PenFight.CPU ? PenFight.CPU.normalizeRank(rank) : String(rank || "B").toUpperCase();
+    if (App.beatenRanks.indexOf(r) === -1) {
+      App.beatenRanks.push(r);
+      try {
+        if (global.localStorage) global.localStorage.setItem(App.cfg.CPU_RANKS_STORAGE_KEY, JSON.stringify(App.beatenRanks));
+      } catch (_) {}
+      return true;
+    }
+    return false;
+  }
+  App.beatenRanks = loadBeatenRanks();
+  App.markRankBeaten = markRankBeaten;
+
   App.settings = {
     section: "classic", // "classic" | "arena" | "events"
     eventId: "frozen",  // "frozen" | "hell" | "blackhole" | "lava" | "titan"
     classicHumans: 1,
     classicCpus: 1,
-    classicDifficulty: "medium",
+    classicDifficulty: "B",
     classicTheme: "classic", // "classic" | "slate" | "graph"
     classicRounds: 3,        // 1 | 3 | 5 | 0 (Endless)
     classicOpening: true,
     eventMode: "cpu",   // "cpu" | "p2" | "p3"
-    eventDifficulty: "medium",
+    eventDifficulty: "B",
     eventRounds: 3,
     footballFormat: "1v1",
     footballSlots: ["friend","cpu","cpu","cpu"],
+    jjkPen: "hex_pencil",
+    jjkTech: "gojo",
+    jjkArena: "shibuya",
+    jjkIntensity: "swarm",
+    heistCrew: "phantom",
+    heistLocation: "math_lab",
+    heistMode: "cpu",
     turnSeconds: 8
   };
 
@@ -443,7 +514,7 @@
   App.tsOpts = {
     drillId: "spin",
     cpuEnabled: false,
-    cpuLevel: "beginner",
+    cpuLevel: "B",
     showSpinGuides: true,
     showGhost: true,
     showRuler: true,

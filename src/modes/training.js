@@ -48,10 +48,18 @@
   };
 
   const CPU_LEVELS = {
-    beginner: { id: "beginner", label: "Beginner" },
-    intermediate: { id: "intermediate", label: "Intermediate" },
-    hard: { id: "hard", label: "Hard" },
-    nightmare: { id: "nightmare", label: "Nightmare" }
+    F:   { id: "F",   label: "F • Clumsy" },
+    D:   { id: "D",   label: "D • Novice" },
+    C:   { id: "C",   label: "C • Cadet" },
+    B:   { id: "B",   label: "B • Rival" },
+    A:   { id: "A",   label: "A • Ace" },
+    S:   { id: "S",   label: "S • Master" },
+    SS:  { id: "SS",  label: "SS • Phantom" },
+    SSS: { id: "SSS", label: "SSS • Godlike" },
+    beginner: { id: "F", label: "F • Clumsy" },
+    intermediate: { id: "C", label: "C • Cadet" },
+    hard: { id: "S", label: "S • Master" },
+    nightmare: { id: "SSS", label: "SSS • Godlike" }
   };
 
   // Expanded big blueprint-chalk desk (fits comfortably inside 1280x720 stage)
@@ -72,7 +80,7 @@
   const DEFAULT_OPTIONS = {
     drillId: "spin",
     cpuEnabled: false,
-    cpuLevel: "beginner",
+    cpuLevel: "B",
     showSpinGuides: true,
     showGhost: true,
     showRuler: true,

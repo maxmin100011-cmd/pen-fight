@@ -378,6 +378,91 @@
 .rooftop-pill.wind { background: rgba(14, 165, 233, 0.25); color: #e0f2fe; border: 1px solid rgba(125, 211, 252, 0.4); }
 .rooftop-pill.chimney { background: #0f766e; color: #ccfbf1; }
 .rooftop-pill.chimney.warning { background: #b45309; color: #fef08a; }
+
+/* Jujutsu Kaisen: Cursed Desk HUD & Power Bar */
+.jjk-hud {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(9, 9, 14, 0.92);
+  border: 1.5px solid rgba(239, 68, 68, 0.72);
+  color: #f8fafc;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
+}
+.jjk-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.jjk-pill.grade { background: #7f1d1d; color: #fecaca; }
+.jjk-pill.finger { background: #450a0a; color: #fde047; border: 1px solid rgba(239, 68, 68, 0.55); }
+.jjk-pill.opp { background: #1e1b4b; color: #c4b5fd; }
+.jjk-ce-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.jjk-ce-lbl { color: #38bdf8; }
+.jjk-ce-track {
+  width: 76px;
+  height: 7px;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.jjk-ce-fill {
+  height: 100%;
+  width: 35%;
+  background: linear-gradient(90deg, #38bdf8, #a855f7, #ef4444);
+  transition: width 0.18s ease;
+}
+.jjk-ce-val { min-width: 28px; color: #f8fafc; }
+
+#jjk-powers-hud {
+  position: absolute;
+  right: 16px;
+  bottom: 36px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 14px;
+  background: rgba(9, 9, 14, 0.92);
+  border: 1.5px solid rgba(168, 85, 247, 0.65);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  z-index: 12;
+}
+.power-mode-title.jjk {
+  color: #e9d5ff;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  padding-right: 4px;
+}
+.pwr-toggle.jjk-pwr {
+  border-color: rgba(168, 85, 247, 0.55);
+  background: #18181b;
+  color: #f8fafc;
+}
+.pwr-toggle.jjk-pwr:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+.pwr-toggle.jjk-domain-btn.domain-ready {
+  background: linear-gradient(135deg, #b91c1c, #7e22ce);
+  border-color: #fde047;
+  color: #fff;
+  animation: jjkDomainPulse 0.9s ease-in-out infinite alternate;
+}
+@keyframes jjkDomainPulse {
+  from { box-shadow: 0 0 8px rgba(250, 204, 21, 0.55); transform: scale(1); }
+  to { box-shadow: 0 0 22px rgba(239, 68, 68, 0.95); transform: scale(1.05); }
+}
 .rooftop-pill.chimney.furnace { background: #dc2626; color: #fef08a; }
 
 .wind-arrow {
@@ -410,8 +495,62 @@
   letter-spacing: 0.6px;
 }
 .heist-pill.writing { background: #14532d; color: #bbf7d0; }
-.heist-pill.warning { background: #92400e; color: #fde68a; }
-.heist-pill.watching { background: #991b1b; color: #fecaca; }
+.heist-pill.fakeout { background: #92400e; color: #fef3c7; }
+.heist-pill.warning { background: #b45309; color: #fde68a; }
+.heist-pill.watching,
+.heist-pill.patrol { background: #991b1b; color: #fecaca; }
+.heist-pill.act { background: #1e3a8a; color: #dbeafe; }
+.heist-pill.stars { background: #09090b; color: #facc15; letter-spacing: 0.5px; }
+.heist-pill.cash { background: #14532d; color: #fde047; }
+.heist-pill.bell { background: #dc2626; color: #fff; animation: jjkDomainPulse 0.65s ease-in-out infinite alternate; }
+
+#heist-gadgets-hud {
+  position: absolute;
+  right: 16px;
+  bottom: 36px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1.5px solid rgba(250, 204, 21, 0.65);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.52);
+  z-index: 12;
+}
+.power-mode-title.heist {
+  color: #fde047;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  padding-right: 4px;
+}
+.pwr-toggle.heist-pwr {
+  border-color: rgba(250, 204, 21, 0.5);
+  background: #1e293b;
+  color: #f8fafc;
+}
+.pwr-toggle.heist-pwr:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* In-match CPU Rank Badge */
+.hud-rank-badge {
+  display: inline-block;
+  font-size: 9.5px;
+  font-weight: 900;
+  padding: 1px 6px;
+  border-radius: 999px;
+  margin-left: 5px;
+  vertical-align: middle;
+  letter-spacing: 0.3px;
+}
+.hud-rank-badge.rank-f { background: #64748b; color: #f8fafc; }
+.hud-rank-badge.rank-d { background: #b45309; color: #fef3c7; }
+.hud-rank-badge.rank-c { background: #059669; color: #ecfdf5; }
+.hud-rank-badge.rank-b { background: #0284c7; color: #f0f9ff; }
+.hud-rank-badge.rank-a { background: #7c3aed; color: #f5f3ff; }
+.hud-rank-badge.rank-s { background: #f59e0b; color: #09090b; }
+.hud-rank-badge.rank-ss { background: #dc2626; color: #fef08a; }
+.hud-rank-badge.rank-sss { background: #09090b; color: #fde047; border: 1px solid #facc15; }
 
 .heist-noise-wrap {
   display: inline-flex;

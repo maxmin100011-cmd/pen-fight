@@ -7,7 +7,7 @@
 
   const PenFight = (global.PenFight = global.PenFight || {});
   const App = (PenFight.App = PenFight.App || {});
-  const { Audio, Rooftop, PaintTank, Training } = PenFight;
+  const { Audio, Rooftop, PaintTank, Heist, JJK, Training } = PenFight;
 
   // ---------------- MENU & BUTTON WIRING ----------------
 
@@ -32,6 +32,7 @@
     const isFootball = ev === "football";
     const isHeist = ev === "heist";
     const isRooftop = ev === "rooftop";
+    const isJjk = ev === "jjk";
     const meta = App.cfg.EVENT_SPOTLIGHTS[ev] || App.cfg.EVENT_SPOTLIGHTS.frozen;
 
     App.els.evSpotlightEl.className = "event-spotlight theme-" + ev;
@@ -55,6 +56,12 @@
     App.els.evDiffWrap.classList.toggle("hidden", isHeist || (isRooftop && App.settings.eventMode === "cpu"));
     App.els.evFormatWrap.classList.toggle("hidden", !isFootball);
     App.els.evSlotsWrap.classList.toggle("hidden", !isFootball);
+    const detailPane = App.els.evSpotlightEl ? App.els.evSpotlightEl.closest(".event-detail-pane") : null;
+    if (detailPane) detailPane.classList.toggle("is-jjk", isJjk);
+    if (App.els.evHeistWrap) App.els.evHeistWrap.classList.toggle("hidden", !isHeist);
+    if (isHeist && App.renderHeistSelectors) App.renderHeistSelectors();
+    if (App.els.evJjkWrap) App.els.evJjkWrap.classList.toggle("hidden", !isJjk);
+    if (isJjk) App.renderJjkSelectors();
     App.els.btnEvModeP3.classList.toggle("hidden", !isTitan && !isRooftop);
 
     const modeBtns = App.els.evModeSelector.querySelectorAll(".seg-btn");
@@ -131,18 +138,13 @@
       }
     }
 
-    const diffBtns = App.els.evDiffSelector.querySelectorAll(".seg-btn");
     if (isTitan) {
-      App.els.evDiffLabel.textContent = "Boss Difficulty";
-      diffBtns[0].textContent = "Normal (6⚡)";
-      diffBtns[1].textContent = "Hard (4⚡)";
-      diffBtns[2].textContent = "Nightmare (2⚡)";
+      const tMeta = PenFight.CPU && PenFight.CPU.getRankMeta ? PenFight.CPU.getRankMeta(App.settings.eventDifficulty) : { titanCharges: 4 };
+      App.els.evDiffLabel.textContent = "Boss Rank (" + tMeta.titanCharges + "⚡)";
     } else {
-      App.els.evDiffLabel.textContent = "CPU Difficulty";
-      diffBtns[0].textContent = "Easy";
-      diffBtns[1].textContent = "Medium";
-      diffBtns[2].textContent = "Hard";
+      App.els.evDiffLabel.textContent = "CPU Rank";
     }
+    syncBeatenRanks();
   }
 
   function badgeById(id) {
@@ -385,6 +387,7 @@
 
     if (section === "events") App.syncEventOptionsBar();
     if (section === "arena") App.renderArenaHub();
+    syncBeatenRanks();
     App.syncClassicSummary();
     App.refreshMenuPreview();
   }
@@ -398,6 +401,23 @@
       if (App.isPaintTankMode() && PaintTank) {
         PaintTank.reset(App.getActiveDesk());
       }
+      if (App.isHeistMode() && Heist) {
+        Heist.resetMatch({
+          crewId: App.settings.heistCrew,
+          locationId: App.settings.heistLocation,
+          mode2p: App.settings.heistMode === "p2"
+        }, App.getActiveDesk());
+        Heist.skipIntro();
+      }
+      if (App.isJjkMode() && JJK) {
+        JJK.reset(App.getActiveDesk(), {
+          p1Pen: App.settings.jjkPen,
+          p1Tech: App.settings.jjkTech,
+          arena: App.settings.jjkArena,
+          intensity: App.settings.jjkIntensity
+        });
+        JJK.skipIntro();
+      }
       App.setupEventArena();
       App.spawnRoundPens();
     }
@@ -410,7 +430,7 @@
     document.querySelectorAll("#ts-cpu-toggle .ts-btn").forEach((b) => {
       b.classList.toggle("active", (b.getAttribute("data-ts-cpu") === "on") === App.tsOpts.cpuEnabled);
     });
-    document.querySelectorAll("#ts-cpu-level .ts-btn").forEach((b) => {
+    document.querySelectorAll("#ts-cpu-level .rank-btn").forEach((b) => {
       b.classList.toggle("active", b.getAttribute("data-ts-level") === App.tsOpts.cpuLevel);
     });
     document.querySelectorAll("#ts-dummy-count .ts-btn").forEach((b) => {
@@ -470,10 +490,10 @@
         App.syncTrainingSetupUI();
       });
     });
-    document.querySelectorAll("#ts-cpu-level .ts-btn").forEach((btn) => {
+    document.querySelectorAll("#ts-cpu-level .rank-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         Audio.playUiClick();
-        App.tsOpts.cpuLevel = btn.getAttribute("data-ts-level") || "beginner";
+        App.tsOpts.cpuLevel = btn.getAttribute("data-ts-level") || "B";
         App.syncTrainingSetupUI();
       });
     });
@@ -494,14 +514,17 @@
         App.tsOpts.usePost = !!(document.getElementById("ts-chk-post") && document.getElementById("ts-chk-post").checked);
         App.tsOpts.useBumpers = !!(document.getElementById("ts-chk-bumpers") && document.getElementById("ts-chk-bumpers").checked);
         if (App.els.tsOverlay) App.els.tsOverlay.classList.add("hidden");
-        App.settings.trainingOptions = { ...tsOpts };
+        App.settings.trainingOptions = { ...App.tsOpts };
         App.settings.trainingDrill = App.tsOpts.drillId;
         App.settings.section = "training";
         App.startNewMatch();
         const dr = Training ? Training.getDrill(App.tsOpts.drillId) : null;
         if (dr) {
           const opp = App.tsOpts.cpuEnabled ? " • VS " + App.tsOpts.cpuLevel.toUpperCase() + " CPU" : "";
-          App.els.controlBarEl.textContent = dr.icon + " " + dr.label + opp + " — " + dr.hint + "  •  G Guides  •  R Reset  •  Esc Menu";
+          const hasControls = /R Reset|Esc Menu/i.test(dr.hint);
+          App.els.controlBarEl.textContent =
+            dr.icon + " " + dr.label + opp + " — " + dr.hint +
+            (hasControls ? "" : "  •  G Guides  •  R Reset  •  Esc Menu");
         }
       });
     }
@@ -543,7 +566,7 @@
       App.refreshMenuPreview();
     });
 
-    App.bindGroup("classic-diff-selector", ".seg-btn", "data-diff", (diff) => {
+    App.bindGroup("classic-diff-selector", ".rank-btn", "data-diff", (diff) => {
       App.settings.classicDifficulty = diff;
     });
 
@@ -569,8 +592,11 @@
       App.refreshMenuPreview();
     });
 
-    App.bindGroup("ev-diff-selector", ".seg-btn", "data-diff", (diff) => {
+    App.bindGroup("ev-diff-selector", ".rank-btn", "data-diff", (diff) => {
       App.settings.eventDifficulty = diff;
+      if (App.settings.eventId === "titan" && PenFight.CPU) {
+        App.els.evDiffLabel.textContent = "Boss Rank (" + PenFight.CPU.getRankMeta(diff).titanCharges + "⚡)";
+      }
     });
 
     App.bindGroup("ev-rounds-selector", ".seg-btn", "data-rounds", (rounds) => {
@@ -604,6 +630,42 @@
       btn.addEventListener("click", () => {
         App.selectTitanPower(btn.getAttribute("data-tpower"));
       });
+    });
+
+    if (App.els.jjkPowersHudEl) {
+      App.els.jjkPowersHudEl.querySelectorAll(".jjk-pwr").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          App.triggerJjkPower(btn.getAttribute("data-jpower"));
+        });
+      });
+    }
+
+    if (App.els.heistGadgetsHudEl) {
+      App.els.heistGadgetsHudEl.querySelectorAll(".heist-pwr").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          App.triggerHeistGadget(btn.getAttribute("data-hgadget"));
+        });
+      });
+    }
+
+    App.bindGroup("ev-heist-loc-selector", ".seg-btn", "data-hloc", (loc) => {
+      App.settings.heistLocation = loc;
+      App.refreshMenuPreview();
+    });
+
+    App.bindGroup("ev-heist-mode-selector", ".seg-btn", "data-hmode", (m) => {
+      App.settings.heistMode = m;
+      App.refreshMenuPreview();
+    });
+
+    App.bindGroup("ev-jjk-arena-selector", ".seg-btn", "data-jjk-arena", (arena) => {
+      App.settings.jjkArena = arena;
+      App.refreshMenuPreview();
+    });
+
+    App.bindGroup("ev-jjk-intensity-selector", ".seg-btn", "data-jjk-int", (lvl) => {
+      App.settings.jjkIntensity = lvl;
+      App.refreshMenuPreview();
     });
 
     document.getElementById("btn-start").addEventListener("click", () => {
@@ -759,6 +821,83 @@
     }
   }
 
+  function renderJjkSelectors() {
+    // Dynamically keep the EVENTS tab count badge synced with actual event rows
+    const evTabCount = document.getElementById("tab-events-count");
+    const evRows = document.querySelectorAll("#event-selector .event-row");
+    if (evTabCount && evRows.length > 0) {
+      evTabCount.textContent = String(evRows.length);
+    }
+
+    if (!JJK || !App.els.evJjkPenSelector || !App.els.evJjkTechSelector) return;
+    App.els.evJjkPenSelector.innerHTML = "";
+    JJK.CURSED_PENS.forEach((p) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.title = p.name + " — " + p.trait;
+      b.className = "jjk-chip-btn" + (App.settings.jjkPen === p.id ? " active" : "");
+      b.innerHTML = '<span class="chip-ico">' + p.icon + '</span><span>' + p.short + '</span><span class="chip-sub">' + p.trait + '</span>';
+      b.addEventListener("click", () => {
+        Audio.unlock();
+        Audio.playUiClick();
+        App.settings.jjkPen = p.id;
+        renderJjkSelectors();
+        App.refreshMenuPreview();
+      });
+      App.els.evJjkPenSelector.appendChild(b);
+    });
+
+    App.els.evJjkTechSelector.innerHTML = "";
+    JJK.TECHNIQUES.forEach((t) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.title = t.name + " • Domain: " + t.domainName + " — " + t.domainDesc;
+      b.className = "jjk-chip-btn" + (App.settings.jjkTech === t.id ? " active" : "");
+      b.innerHTML = '<span class="chip-ico">' + t.icon + '</span><span>' + t.short + '</span><span class="chip-sub">' + t.domainName.split(" ")[0] + '</span>';
+      b.addEventListener("click", () => {
+        Audio.unlock();
+        Audio.playUiClick();
+        App.settings.jjkTech = t.id;
+        renderJjkSelectors();
+        App.refreshMenuPreview();
+      });
+      App.els.evJjkTechSelector.appendChild(b);
+    });
+  }
+
+  function renderHeistSelectors() {
+    if (!Heist || !App.els.evHeistCrewSelector) return;
+    const v = Heist.getVault();
+    if (App.els.heistVaultCoinsEl) App.els.heistVaultCoinsEl.textContent = "₹" + v.coins + " VAULT";
+    App.els.evHeistCrewSelector.innerHTML = "";
+    Heist.CREWS.forEach((c) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.title = c.name + " — " + c.perk;
+      b.className = "jjk-chip-btn" + (App.settings.heistCrew === c.id ? " active" : "");
+      b.innerHTML = '<span class="chip-ico">' + c.icon + '</span><span>' + c.short + '</span><span class="chip-sub">' + c.perk + '</span>';
+      b.addEventListener("click", () => {
+        Audio.unlock();
+        Audio.playUiClick();
+        App.settings.heistCrew = c.id;
+        renderHeistSelectors();
+        App.refreshMenuPreview();
+      });
+      App.els.evHeistCrewSelector.appendChild(b);
+    });
+  }
+
+  function syncBeatenRanks() {
+    const beaten = App.beatenRanks || [];
+    document.querySelectorAll(".rank-btn[data-diff], .rank-btn[data-ts-level]").forEach((btn) => {
+      const r = btn.getAttribute("data-diff") || btn.getAttribute("data-ts-level");
+      btn.classList.toggle("beaten", beaten.indexOf(r) !== -1);
+    });
+  }
+
+  App.syncBeatenRanks = syncBeatenRanks;
+  App.renderHeistSelectors = renderHeistSelectors;
+  App.renderJjkSelectors = renderJjkSelectors;
   App.bindGroup = bindGroup;
   App.syncEventOptionsBar = syncEventOptionsBar;
   App.badgeById = badgeById;

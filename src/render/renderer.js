@@ -41,19 +41,32 @@
     ctx.translate(-focusX, -focusY);
 
     // 1. Floor
-    R.drawFloor(ctx, width, height, theme, time, state.rooftop);
+    if (theme === "jjk") {
+      R.drawJjkFloor(ctx, width, height, state.jjk, time);
+    } else if (theme === "heist" && R.drawHeistFloorV2) {
+      R.drawHeistFloorV2(ctx, width, height, state.heist, time);
+    } else {
+      R.drawFloor(ctx, width, height, theme, time, state.rooftop);
+    }
 
     // 2. Pens/Brushes that already fell off drop behind the desk surface
     for (let i = 0; i < pens.length; i++) {
       if (pens[i].fellOff) {
         if (theme === "painttank") R.drawPaintBrush(ctx, pens[i], false, time, state.paintTank);
+        else if (theme === "jjk") R.drawJjkPen(ctx, pens[i], false, time, state.jjk);
         else R.drawPen(ctx, pens[i], false, time);
       }
     }
 
-    // 3. Desk (Classic, Frozen, Hell, Black Hole, Lava, Titan, Football, Rooftop, or Paint Tank)
+    // 3. Desk (Classic, Frozen, Hell, Black Hole, Lava, Titan, Football, Rooftop, Paint Tank, Pirates, or JJK)
 
-    if (theme === "painttank") {
+    if (theme === "jjk") {
+      R.drawJjkDesk(ctx, desk, state.jjk, time);
+      R.drawJjkBackEntities(ctx, desk, state.jjk, time);
+    } else if (theme === "heist" && R.drawHeistDesk) {
+      R.drawHeistDesk(ctx, desk, state.heist, time);
+      R.drawHeistProps(ctx, desk, state.heist, time);
+    } else if (theme === "painttank") {
       R.drawPaintTankBack(ctx, desk, state.paintTank, time);
       R.drawPaintRibbons(ctx, state.paintTank);
     } else if (theme === "pirates") {
@@ -125,6 +138,8 @@
       if (!pens[i].fellOff) {
         if (theme === "painttank") {
           R.drawPaintBrush(ctx, pens[i], i === activeIdx && state.showTurnRing, time, state.paintTank);
+        } else if (theme === "jjk") {
+          R.drawJjkPen(ctx, pens[i], i === activeIdx && state.showTurnRing, time, state.jjk);
         } else {
           R.drawPen(ctx, pens[i], i === activeIdx && state.showTurnRing, time);
         }
@@ -156,6 +171,14 @@
 
     // 6. Particles & floating callouts
     particles.draw(ctx);
+
+    // 7. JJK & Heist Front Overlays
+    if (theme === "jjk" && R.drawJjkFrontOverlays) {
+      R.drawJjkFrontOverlays(ctx, width, height, state.jjk, time);
+    }
+    if (theme === "heist" && R.drawHeistFrontOverlays) {
+      R.drawHeistFrontOverlays(ctx, width, height, desk, state.heist, time);
+    }
 
     ctx.restore();
   }

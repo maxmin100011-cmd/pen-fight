@@ -736,6 +736,7 @@
 .event-row.theme-rooftop .ev-row-icon { background: linear-gradient(135deg, #fee2e2, #dcfce7); }
 .event-row.theme-painttank .ev-row-icon { background: linear-gradient(135deg, #bae6fd, #fbcfe8); }
 .event-row.theme-pirates .ev-row-icon { background: linear-gradient(135deg, #fde68a, #334155); }
+.event-row.theme-jjk .ev-row-icon { background: linear-gradient(135deg, #18181b, #7f1d1d); color: #fde047; }
 
 .event-row.active {
   background: #ffffff;
@@ -751,14 +752,23 @@
 .event-row.theme-rooftop.active { border-color: #b91c1c; }
 .event-row.theme-painttank.active { border-color: #db2777; }
 .event-row.theme-pirates.active { border-color: #b45309; }
+.event-row.theme-jjk.active { border-color: #dc2626; box-shadow: 0 5px 16px rgba(124, 58, 237, 0.25); }
 
 /* Right Pane: Spotlight + Organized Setup */
 .event-detail-pane {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   justify-content: space-between;
   min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.35) transparent;
+}
+.event-detail-pane.is-jjk {
+  gap: 7px;
+  justify-content: flex-start;
 }
 
 .event-spotlight {
@@ -793,8 +803,45 @@
   border-color: #86efac;
 }
 .event-spotlight.theme-heist {
-  background: linear-gradient(145deg, #f1f5f9 0%, #cbd5e1 100%);
-  border-color: #64748b;
+  background: linear-gradient(145deg, #0f172a 0%, #1e293b 55%, #450a0a 100%);
+  border-color: #f59e0b;
+  color: #f8fafc;
+  padding: 11px 14px;
+}
+.event-spotlight.theme-heist .spotlight-title { color: #ffffff; font-size: 18px; }
+.event-spotlight.theme-heist .spotlight-sub { color: #e2e8f0; }
+.event-spotlight.theme-heist .spotlight-emblem {
+  background: #09090b;
+  border: 1.5px solid #f59e0b;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.35);
+}
+.event-spotlight.theme-heist .hl-chip {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(250, 204, 21, 0.4);
+  color: #fde68a;
+}
+.setup-row.heist-full-row {
+  display: block;
+  width: 100%;
+}
+.heist-builder {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+.heist-crews-grid,
+#ev-heist-crew-selector {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.heist-vault-badge {
+  font-style: normal;
+  background: #09090b;
+  color: #fde047;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 9px;
+  margin-left: 6px;
 }
 .event-spotlight.theme-rooftop {
   background: linear-gradient(145deg, #fef2f2 0%, #e0f2fe 58%, #dcfce7 100%);
@@ -811,6 +858,216 @@
 .event-badge.pirate {
   background: #1e293b;
   color: #fde047;
+}
+.event-spotlight.theme-jjk {
+  background: linear-gradient(145deg, #18181b 0%, #2e1065 55%, #450a0a 100%);
+  border-color: #dc2626;
+  color: #f8fafc;
+  padding: 10px 14px;
+}
+.event-spotlight.theme-jjk .spotlight-top {
+  margin-bottom: 7px;
+  align-items: center;
+}
+.event-spotlight.theme-jjk .spotlight-emblem {
+  width: 40px;
+  height: 40px;
+  background: linear-gradient(135deg, #09090b, #3b0764);
+  border: 1.5px solid #f43f5e;
+  box-shadow: 0 0 14px rgba(239, 68, 68, 0.45);
+  color: #fde047;
+  font-size: 20px;
+}
+.event-spotlight.theme-jjk .spotlight-title {
+  color: #ffffff;
+  font-size: 17px;
+}
+.event-spotlight.theme-jjk .spotlight-sub {
+  color: #e2e8f0;
+  font-size: 11px;
+}
+.event-spotlight.theme-jjk .spotlight-highlights {
+  gap: 5px;
+}
+.event-spotlight.theme-jjk .hl-chip {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(244, 63, 94, 0.45);
+  color: #fde68a;
+  font-size: 9.5px;
+  padding: 3px 8px;
+}
+.event-badge.jjk {
+  background: linear-gradient(135deg, #b91c1c, #6d28d9);
+  color: #fef08a;
+}
+
+/* Override 2-col setup-row grid so JJK builder uses full card width! */
+.setup-row.jjk-full-row {
+  display: block;
+  width: 100%;
+}
+.event-detail-pane.is-jjk .event-setup-card {
+  padding: 8px 11px;
+  gap: 6px;
+}
+.event-detail-pane.is-jjk .setup-row:not(.jjk-full-row) {
+  grid-template-columns: 76px 1fr;
+  gap: 8px;
+}
+.event-detail-pane.is-jjk .setup-row:not(.jjk-full-row) .section-label {
+  font-size: 9.5px;
+}
+.event-detail-pane.is-jjk .segmented-row .seg-btn {
+  padding: 4px 8px;
+  font-size: 10.5px;
+}
+.event-detail-pane.is-jjk #btn-start-event {
+  height: 40px;
+  font-size: 13px;
+  margin-top: auto;
+  flex-shrink: 0;
+}
+
+.jjk-builder {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+.jjk-build-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.jjk-build-split {
+  display: grid;
+  grid-template-columns: 1fr 1.18fr;
+  gap: 8px;
+}
+.jjk-chip-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+}
+.jjk-chip-grid.jjk-pens-grid,
+#ev-jjk-pen-selector {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.jjk-chip-grid.jjk-techs-grid,
+#ev-jjk-tech-selector {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.jjk-chip-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 3px;
+  min-width: 0;
+  border-radius: 8px;
+  border: 1.5px solid #d6cfc2;
+  background: #f8f5ef;
+  color: #14181f;
+  font-size: 9px;
+  font-weight: 800;
+  cursor: pointer;
+  line-height: 1.12;
+  text-align: center;
+  overflow: hidden;
+  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+.jjk-chip-btn span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jjk-chip-btn .chip-ico { font-size: 13px; margin-bottom: 1px; line-height: 1; }
+.jjk-chip-btn .chip-sub { font-size: 7.5px; font-weight: 700; opacity: 0.7; }
+.jjk-chip-btn:hover {
+  border-color: #a855f7;
+  background: #f3e8ff;
+}
+.jjk-chip-btn.active {
+  background: linear-gradient(145deg, #09090b, #2e1065);
+  border-color: #ef4444;
+  color: #fef08a;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(124, 58, 237, 0.32);
+}
+.jjk-chip-btn.active .chip-sub {
+  color: #fda4af;
+  opacity: 0.95;
+}
+.segmented-row.compact .seg-btn {
+  padding: 4px 6px;
+  font-size: 10px;
+}
+
+/* Unified F -> SSS CPU Rank Selector Strip */
+.rank-strip {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 3px;
+  background: #efeae2;
+  padding: 3px;
+  border-radius: 10px;
+  width: 100%;
+}
+.rank-strip.wide {
+  gap: 5px;
+  padding: 4px;
+}
+.rank-btn {
+  position: relative;
+  border: 1.5px solid transparent;
+  background: transparent;
+  color: #475569;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.2px;
+  padding: 5px 2px;
+  border-radius: 7px;
+  cursor: pointer;
+  line-height: 1;
+  transition: transform 0.12s ease, background 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+}
+.rank-btn:hover {
+  background: rgba(255, 255, 255, 0.72);
+  transform: translateY(-1px);
+}
+.rank-btn.beaten::after {
+  content: "✓";
+  position: absolute;
+  top: -3px;
+  right: -2px;
+  font-size: 7.5px;
+  font-weight: 900;
+  color: #16a34a;
+  background: #ffffff;
+  border-radius: 999px;
+  padding: 0 2px;
+  line-height: 1.1;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+.rank-btn.active {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.22);
+}
+.rank-btn.rank-f.active { background: #64748b; color: #f8fafc; border-color: #334155; }
+.rank-btn.rank-d.active { background: #b45309; color: #fef3c7; border-color: #78350f; }
+.rank-btn.rank-c.active { background: #059669; color: #ecfdf5; border-color: #065f46; }
+.rank-btn.rank-b.active { background: #0284c7; color: #f0f9ff; border-color: #075985; }
+.rank-btn.rank-a.active { background: #7c3aed; color: #f5f3ff; border-color: #4c1d95; }
+.rank-btn.rank-s.active { background: linear-gradient(135deg, #f59e0b, #d97706); color: #09090b; border-color: #fef08a; }
+.rank-btn.rank-ss.active { background: linear-gradient(135deg, #dc2626, #991b1b); color: #fef08a; border-color: #fca5a5; }
+.rank-btn.rank-sss.active {
+  background: linear-gradient(135deg, #09090b 0%, #3b0764 52%, #b45309 100%);
+  color: #fde047;
+  border-color: #facc15;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.55);
 }
 
 .spotlight-top {
